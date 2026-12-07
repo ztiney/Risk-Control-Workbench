@@ -1,0 +1,6 @@
+{
+  "name": "全能加密货币交易与风控工作台",
+  "description": "现货、合约、补仓、期权四合一交易风控工作台，支持双模式止损、未持仓试算、币种参数记忆与账本结账复盘。",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
