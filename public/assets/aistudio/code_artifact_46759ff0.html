@@ -126,12 +126,12 @@
                     <span class="text-[11px] font-mono text-slate-500">USDT</span>
                 </div>
 
-                <button id="btnMinimizeToFuturesPopup" onclick="toggleFuturesMiniPopup(true)" class="text-xs font-semibold bg-indigo-500/20 hover:bg-indigo-500/30 text-indigo-300 px-3 py-2 rounded-xl border border-indigo-500/40 transition-all flex items-center gap-1.5 active:scale-95" title="弹出小巧不占地的合约速算悬浮窗（支持脱离浏览器置顶）">
+                <button id="btnMinimizeToFuturesPopup" onclick="toggleFuturesMiniPopup(true)" class="text-xs font-semibold bg-indigo-500/20 hover:bg-indigo-500/30 text-indigo-300 px-3 py-2 rounded-xl border border-indigo-500/40 transition-all flex items-center gap-1.5 active:scale-95" title="一键弹出跨标签页/跨软件始终置顶的合约袖珍计算器">
                     <svg class="w-3.5 h-3.5 text-indigo-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"></path>
                     </svg>
-                    <span class="hidden sm:inline">最小化(合约悬浮小窗)</span>
-                    <span class="sm:hidden">悬浮小窗</span>
+                    <span class="hidden sm:inline">最小化(跨页置顶小窗)</span>
+                    <span class="sm:hidden">跨页小窗</span>
                 </button>
 
                 <button id="btnRefreshMarket" onclick="refreshMarketPrices()" class="text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 px-3 py-2 rounded-xl border border-slate-700 transition-all flex items-center gap-1.5 active:scale-95">
@@ -696,8 +696,31 @@
         <!-- ===================================================================== -->
         <!-- TAB 2：永续合约开仓与风控测算 (PERPETUALS / FUTURES)                    -->
         <!-- ===================================================================== -->
-        <!-- 超紧凑合约悬浮小窗（宽仅 310px，支持右上角可拖拽悬浮 + Document Picture-in-Picture 脱离浏览器桌面置顶） -->
+        <!-- 超紧凑合约悬浮小窗（宽仅 315px，支持跨标签页/跨软件系统级置顶悬浮：Document PiP 可交互置顶窗 + Canvas Video PiP 实时跨页置顶窗） -->
         <div id="futuresMiniPopupBackdrop" class="hidden"></div>
+        <!-- 隐藏的高清实时画布与视频流，用于在 iframe 内嵌环境下也能一键弹出真正的跨页面/跨软件系统级画中画置顶窗口 -->
+        <canvas id="pipMirrorCanvas" width="660" height="760" class="fixed -left-[9999px] -top-[9999px] pointer-events-none opacity-0"></canvas>
+        <video id="pipMirrorVideo" muted playsinline autoplay class="fixed -left-[9999px] -top-[9999px] w-10 h-10 pointer-events-none opacity-0"></video>
+
+        <!-- 当通过 ?autopip=1 在顶层独立标签页打开时的一键交互置顶引导弹层 -->
+        <div id="autoPipLaunchModal" class="hidden fixed inset-0 z-[80] bg-slate-950/90 backdrop-blur-md flex items-center justify-center p-4">
+            <div class="max-w-md w-full bg-[#0B0F17] border-2 border-indigo-500 rounded-2xl p-6 shadow-2xl text-center space-y-4">
+                <div class="w-12 h-12 mx-auto rounded-2xl bg-indigo-500/20 border border-indigo-500/40 flex items-center justify-center text-2xl">🗗</div>
+                <h3 class="text-base font-extrabold text-white">已就绪：开启【可直接输入】的跨页面置顶小窗</h3>
+                <p class="text-xs text-slate-300 leading-relaxed">
+                    当前已处于顶层独立窗口，点击下方按钮即可弹出<strong>脱离浏览器、切到币安/OKX/TradingView 等任何页面都始终置顶、且可在小窗内直接打字改参数</strong>的袖珍计算器：
+                </p>
+                <div class="flex items-center justify-center gap-3 pt-1">
+                    <button type="button" onclick="launchTopLevelInteractivePipFromModal()" class="px-5 py-2.5 rounded-xl bg-indigo-500 hover:bg-indigo-400 text-white font-extrabold text-xs shadow-lg shadow-indigo-500/30 transition-all active:scale-95">
+                        🚀 立即弹出跨页面可交互置顶窗
+                    </button>
+                    <button type="button" onclick="document.getElementById('autoPipLaunchModal').classList.add('hidden')" class="px-3.5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs">
+                        留在主界面
+                    </button>
+                </div>
+            </div>
+        </div>
+
         <div id="futuresCompactFloatHost">
             <div id="futuresCompactFloatWidget" class="hidden fixed z-50 right-4 bottom-4 sm:right-6 sm:top-20 sm:bottom-auto w-[315px] bg-[#0B0F17]/95 backdrop-blur-xl border-2 border-indigo-500/70 rounded-2xl shadow-2xl shadow-black/80 text-slate-100 select-none overflow-hidden">
                 <!-- 顶部可拖拽标题栏 -->
@@ -708,8 +731,8 @@
                         <span id="miniFutCoinBadge" class="text-[10px] font-mono font-bold px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-400 border border-amber-500/30">BTC</span>
                     </div>
                     <div class="flex items-center gap-1">
-                        <button type="button" id="btnPopoutPipWindow" onclick="popoutFuturesToDesktopPip()" class="px-1.5 py-0.5 rounded bg-indigo-500 hover:bg-indigo-400 text-white text-[10px] font-bold transition-all shadow" title="脱离浏览器弹出为桌面最前端置顶悬浮窗">
-                            🗗 脱离浏览器置顶
+                        <button type="button" id="btnPopoutPipWindow" onclick="popoutFuturesToDesktopPip(false)" class="px-1.5 py-0.5 rounded bg-indigo-500 hover:bg-indigo-400 text-white text-[10px] font-bold transition-all shadow" title="弹出到浏览器外部，切去其它网页或软件也始终置顶显示">
+                            🗗 跨页置顶
                         </button>
                         <button type="button" onclick="toggleHideMainWorkbenchInMini()" id="btnToggleBgWorkbench" class="px-1.5 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 text-[10px] border border-slate-700" title="隐藏或显示背后的大工作台">
                             隐背景
@@ -718,6 +741,14 @@
                             ✕
                         </button>
                     </div>
+                </div>
+
+                <!-- 跨页面置顶状态栏（当处于内嵌预览框时提供一键开启“可交互顶层置顶窗”入口） -->
+                <div id="miniFutCrossPageBanner" class="px-3 py-1.5 bg-indigo-500/15 border-b border-indigo-500/30 flex items-center justify-between gap-1 text-[10px]">
+                    <span id="miniFutPipStatusText" class="text-indigo-200 font-medium truncate">📌 已弹出跨页面实时画中画置顶窗</span>
+                    <a id="miniFutTopLevelPipLink" href="?autopip=1" target="_blank" rel="noopener" class="shrink-0 px-1.5 py-0.5 rounded bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border border-amber-500/40 font-bold" title="在独立顶层标签页开启可直接打字输入的跨网页置顶悬浮窗">
+                        ↗ 可输入置顶版
+                    </a>
                 </div>
 
                 <!-- 小窗主体：只保留最核心的开仓、强平与以损定仓 -->
@@ -1654,13 +1685,269 @@
             return null;
         }
 
-        // 最小化为超紧凑永续合约悬浮小窗（仅 315px 宽，可拖拽、可隐背景、可脱离浏览器置顶）
+        // 跨标签页实时同步频道（当用户在独立顶层置顶窗修改参数时，自动与原页面同步）
+        let syncChannel = null;
+        try {
+            if ('BroadcastChannel' in window) {
+                syncChannel = new BroadcastChannel('crypto_risk_workbench_v4_sync');
+                syncChannel.onmessage = (ev) => {
+                    const msg = ev.data;
+                    if (!msg || typeof msg !== 'object') return;
+                    if (msg.type === 'fut_sync') {
+                        if (msg.coin && MARKET_COINS[msg.coin] && state.selectedCoin !== msg.coin) {
+                            state.selectedCoin = msg.coin;
+                        }
+                        if (msg.dir) state.futDirection = msg.dir;
+                        if (msg.lev) {
+                            state.futLeverage = msg.lev;
+                            document.getElementById('futLevInput').value = msg.lev;
+                            document.getElementById('futLevSlider').value = msg.lev;
+                        }
+                        if (msg.entry) document.getElementById('futEntry').value = msg.entry;
+                        if (msg.sl) document.getElementById('futSlPrice').value = msg.sl;
+                        if (msg.riskPct) document.getElementById('futRiskPct').value = msg.riskPct;
+                        calculateFutures(true);
+                    }
+                };
+            }
+        } catch (e) {}
+
+        function broadcastFuturesState() {
+            if (!syncChannel) return;
+            try {
+                syncChannel.postMessage({
+                    type: 'fut_sync',
+                    coin: state.selectedCoin,
+                    dir: state.futDirection,
+                    lev: state.futLeverage,
+                    entry: document.getElementById('futEntry').value,
+                    sl: document.getElementById('futSlPrice').value,
+                    riskPct: document.getElementById('futRiskPct').value
+                });
+            } catch (e) {}
+        }
+
+        // 将实时合约速算结果绘制到高清 Canvas（用于标准 Video Picture-in-Picture 跨页面/跨软件置顶悬浮窗）
+        function drawRoundRect(ctx, x, y, w, h, r, fill, stroke, strokeW = 2) {
+            ctx.beginPath();
+            ctx.moveTo(x + r, y);
+            ctx.arcTo(x + w, y, x + w, y + h, r);
+            ctx.arcTo(x + w, y + h, x, y + h, r);
+            ctx.arcTo(x, y + h, x, y, r);
+            ctx.arcTo(x, y, x + w, y, r);
+            ctx.closePath();
+            if (fill) {
+                ctx.fillStyle = fill;
+                ctx.fill();
+            }
+            if (stroke) {
+                ctx.strokeStyle = stroke;
+                ctx.lineWidth = strokeW;
+                ctx.stroke();
+            }
+        }
+
+        function drawMiniFuturesToPipCanvas(data) {
+            const canvas = document.getElementById('pipMirrorCanvas');
+            if (!canvas) return;
+            const ctx = canvas.getContext('2d');
+            if (!ctx) return;
+
+            const W = canvas.width;   // 660
+            const H = canvas.height;  // 760
+            const sym = state.selectedCoin || 'BTC';
+            const isLong = state.futDirection === 'long';
+            const lev = state.futLeverage || 10;
+            const entry = parseFloat(document.getElementById('futEntry')?.value) || 0;
+            const sl = parseFloat(document.getElementById('futSlPrice')?.value) || 0;
+            const riskPct = parseFloat(document.getElementById('futRiskPct')?.value) || 1.5;
+            const account = Math.max(parseFloat(document.getElementById('futAccount')?.value) || 10000, 10);
+            const riskDollar = account * (riskPct / 100);
+
+            // 背景
+            ctx.fillStyle = '#0B0F17';
+            ctx.fillRect(0, 0, W, H);
+            drawRoundRect(ctx, 8, 8, W - 16, H - 16, 28, '#0F1623', '#4F46E5', 4);
+
+            // 顶部标题栏
+            drawRoundRect(ctx, 12, 12, W - 24, 78, 22, '#171E31', null);
+            ctx.fillStyle = '#10B981';
+            ctx.beginPath();
+            ctx.arc(42, 51, 8, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.font = 'bold 26px "Plus Jakarta Sans", sans-serif';
+            ctx.fillStyle = '#F8FAFC';
+            ctx.fillText('⚡ 合约跨页置顶速算', 62, 60);
+
+            // 币种与方向杠杆标签
+            const dirText = `${sym} · ${lev}x ${isLong ? '做多 LONG' : '做空 SHORT'}`;
+            const dirBg = isLong ? 'rgba(16, 185, 129, 0.2)' : 'rgba(244, 63, 94, 0.2)';
+            const dirStroke = isLong ? '#10B981' : '#F43F5E';
+            const dirColor = isLong ? '#34D399' : '#FB7185';
+            drawRoundRect(ctx, W - 285, 25, 255, 50, 14, dirBg, dirStroke, 2);
+            ctx.font = 'bold 21px "JetBrains Mono", monospace';
+            ctx.fillStyle = dirColor;
+            ctx.textAlign = 'center';
+            ctx.fillText(dirText, W - 157, 57);
+            ctx.textAlign = 'left';
+
+            // 第一排：开仓价 & 止损价
+            drawRoundRect(ctx, 26, 108, 294, 112, 18, '#090D14', '#1E293B', 2);
+            ctx.font = '20px sans-serif';
+            ctx.fillStyle = '#94A3B8';
+            ctx.fillText('开仓价 (USDT)', 46, 142);
+            ctx.font = 'bold 32px "JetBrains Mono", monospace';
+            ctx.fillStyle = '#F59E0B';
+            ctx.fillText(`$${fmtPrice(entry)}`, 46, 194);
+
+            drawRoundRect(ctx, 340, 108, 294, 112, 18, '#090D14', 'rgba(244, 63, 94, 0.5)', 2);
+            ctx.font = '20px sans-serif';
+            ctx.fillStyle = '#94A3B8';
+            ctx.fillText('止损价 (USDT)', 360, 142);
+            ctx.font = 'bold 32px "JetBrains Mono", monospace';
+            ctx.fillStyle = '#FB7185';
+            ctx.fillText(`$${fmtPrice(sl)}`, 360, 194);
+
+            // 第二排：这单最多愿亏预算
+            drawRoundRect(ctx, 26, 236, W - 52, 68, 16, '#090D14', '#1E293B', 2);
+            ctx.font = '21px sans-serif';
+            ctx.fillStyle = '#CBD5E1';
+            ctx.fillText('单笔最多愿亏预算 (以损定仓):', 46, 278);
+            ctx.font = 'bold 24px "JetBrains Mono", monospace';
+            ctx.fillStyle = '#F59E0B';
+            ctx.textAlign = 'right';
+            ctx.fillText(`${riskPct}% (-${fmtUSDT(riskDollar)} U)`, W - 46, 278);
+            ctx.textAlign = 'left';
+
+            if (!data) return;
+
+            // 第三排：安全红绿灯横幅
+            const safeBg = data.isSlSafe ? 'rgba(16, 185, 129, 0.16)' : 'rgba(244, 63, 94, 0.24)';
+            const safeBorder = data.isSlSafe ? '#10B981' : '#F43F5E';
+            const safeColor = data.isSlSafe ? '#34D399' : '#FDA4AF';
+            drawRoundRect(ctx, 26, 320, W - 52, 74, 16, safeBg, safeBorder, 3);
+            ctx.font = 'bold 23px sans-serif';
+            ctx.fillStyle = safeColor;
+            ctx.fillText(data.isSlSafe ? '✓ 安全：止损早于强平触发' : '🚨 危险：未到止损就会先爆仓！', 46, 366);
+            ctx.font = 'bold 20px "JetBrains Mono", monospace';
+            ctx.fillStyle = '#E2E8F0';
+            ctx.textAlign = 'right';
+            ctx.fillText(`有效杠杆 ${data.effLev.toFixed(1)}x`, W - 46, 365);
+            ctx.textAlign = 'left';
+
+            // 第四排：建议开仓数量 & 预估强平爆仓价
+            drawRoundRect(ctx, 26, 412, 294, 162, 20, '#090D14', '#1E293B', 2);
+            ctx.font = '20px sans-serif';
+            ctx.fillStyle = '#94A3B8';
+            ctx.fillText('建议开仓数量', 46, 448);
+            ctx.font = 'bold 31px "JetBrains Mono", monospace';
+            ctx.fillStyle = '#FFFFFF';
+            ctx.fillText(`${fmtQty(data.qty)} ${sym}`, 46, 502);
+            ctx.font = 'bold 22px "JetBrains Mono", monospace';
+            ctx.fillStyle = '#F59E0B';
+            ctx.fillText(`保证金 ${fmtUSDT(data.initialMargin)} U`, 46, 548);
+
+            drawRoundRect(ctx, 340, 412, 294, 162, 20, '#090D14', '#1E293B', 2);
+            ctx.font = '20px sans-serif';
+            ctx.fillStyle = '#94A3B8';
+            ctx.fillText('预估强平爆仓价', 360, 448);
+            ctx.font = 'bold 31px "JetBrains Mono", monospace';
+            ctx.fillStyle = '#FB7185';
+            ctx.fillText(`$${fmtPrice(data.liqPrice)}`, 360, 502);
+            ctx.font = 'bold 22px "JetBrains Mono", monospace';
+            ctx.fillStyle = '#94A3B8';
+            ctx.fillText(`强平距离 ${data.liqDistPct >= 0 ? '+' : ''}${data.liqDistPct.toFixed(2)}%`, 360, 548);
+
+            // 第五排：止损实亏与 TP1
+            drawRoundRect(ctx, 26, 592, W - 52, 74, 16, '#090D14', '#1E293B', 2);
+            ctx.font = '22px sans-serif';
+            ctx.fillStyle = '#94A3B8';
+            ctx.fillText('触发止损实亏:', 46, 638);
+            ctx.font = 'bold 25px "JetBrains Mono", monospace';
+            ctx.fillStyle = '#FB7185';
+            ctx.fillText(`-${fmtUSDT(data.slTotalLoss)} U`, 195, 638);
+
+            ctx.font = '22px sans-serif';
+            ctx.fillStyle = '#94A3B8';
+            ctx.fillText('TP1(1.5R):', 370, 638);
+            ctx.font = 'bold 25px "JetBrains Mono", monospace';
+            ctx.fillStyle = '#34D399';
+            ctx.textAlign = 'right';
+            ctx.fillText(`$${fmtPrice(data.tp1)}`, W - 46, 638);
+            ctx.textAlign = 'left';
+
+            // 底部提示
+            ctx.font = '18px sans-serif';
+            ctx.fillStyle = '#64748B';
+            ctx.textAlign = 'center';
+            ctx.fillText('📌 跨页面始终置顶中 · 切到其它网页/看盘软件也实时同步显示', W / 2, 712);
+            ctx.textAlign = 'left';
+        }
+
+        // 初始化 Canvas 视频流，确保用户点击“最小化(跨页置顶小窗)”时 video.readyState 已就绪，可立即弹出系统级 PiP 置顶窗
+        function initPipCanvasStream() {
+            const canvas = document.getElementById('pipMirrorCanvas');
+            const video = document.getElementById('pipMirrorVideo');
+            if (!canvas || !video || video._pipInitialized) return;
+            try {
+                video._pipInitialized = true;
+                drawMiniFuturesToPipCanvas(state.lastFutCalcData);
+                if (typeof canvas.captureStream === 'function') {
+                    const stream = canvas.captureStream(15);
+                    video.srcObject = stream;
+                    setTimeout(() => {
+                        drawMiniFuturesToPipCanvas(state.lastFutCalcData);
+                        video.play().catch(() => {});
+                    }, 60);
+                }
+                document.addEventListener('pointerdown', () => {
+                    if (video.paused && video.srcObject) {
+                        drawMiniFuturesToPipCanvas(state.lastFutCalcData);
+                        video.play().catch(() => {});
+                    }
+                }, { passive: true });
+            } catch (e) {}
+        }
+
+        // 开启标准 Video 画中画（即使在 AI Studio 的 iframe 内嵌环境下也能成功弹出到浏览器标签页外部并跨所有页面始终置顶！）
+        async function openCanvasVideoPip() {
+            const video = document.getElementById('pipMirrorVideo');
+            if (!video) return false;
+            try {
+                initPipCanvasStream();
+                drawMiniFuturesToPipCanvas(state.lastFutCalcData);
+                if (video.paused) {
+                    await video.play().catch(() => {});
+                }
+                if (document.pictureInPictureElement === video) {
+                    return true;
+                }
+                if (typeof video.requestPictureInPicture === 'function') {
+                    await video.requestPictureInPicture();
+                    const statusTxt = getMiniEl('miniFutPipStatusText');
+                    if (statusTxt) statusTxt.textContent = '📌 跨页置顶画中画已弹出 (切去其它网页也可见)';
+                    const popBtn = getMiniEl('btnPopoutPipWindow');
+                    if (popBtn) popBtn.textContent = '✓ 已跨页置顶';
+                    showToast('已弹出跨页面置顶小窗！现在你切换到其它浏览器标签页或看盘软件，它也会始终浮在屏幕最前面！');
+                    return true;
+                }
+            } catch (e) {
+                console.warn('Video PiP fallback error:', e);
+            }
+            return false;
+        }
+
+        // 最小化为超紧凑永续合约悬浮小窗（点击即自动弹出跨页面置顶窗口）
         function toggleFuturesMiniPopup(enable) {
             state.isFuturesMiniPopup = !!enable;
             const widget = getMiniEl('futuresCompactFloatWidget');
             if (!state.isFuturesMiniPopup) {
                 if (state.pipWindow && !state.pipWindow.closed) {
                     try { state.pipWindow.close(); } catch (e) {}
+                }
+                if (document.pictureInPictureElement) {
+                    try { document.exitPictureInPicture(); } catch (e) {}
                 }
                 state.pipWindow = null;
                 state.hideMainWorkbenchInMini = false;
@@ -1679,6 +1966,8 @@
                 widget.classList.remove('hidden');
             }
             calculateFutures();
+            // 点击顶部“最小化(跨页置顶小窗)”时，立即在同一次点击手势中弹出跨页面置顶窗！
+            popoutFuturesToDesktopPip(true);
         }
 
         // 隐藏/显示小窗背后的主工作台，方便只留小角窗口盯盘
@@ -1709,10 +1998,14 @@
                 document.getElementById('futRiskPct').value = val;
             }
             calculateFutures();
+            broadcastFuturesState();
         }
 
-        // 实时同步主合约计算结果到袖珍悬浮小窗（同时支持页内与脱离浏览器置顶窗口）
+        // 实时同步主合约计算结果到袖珍悬浮小窗（同时支持页内、Document PiP 可交互置顶窗、以及 Video PiP 跨页实时置顶窗）
         function syncMiniFuturesWidget(data) {
+            state.lastFutCalcData = data;
+            drawMiniFuturesToPipCanvas(data);
+
             const widget = getMiniEl('futuresCompactFloatWidget');
             if (!widget) return;
 
@@ -1727,6 +2020,16 @@
 
             const badgeEl = getMiniEl('miniFutCoinBadge');
             if (badgeEl) badgeEl.textContent = sym;
+
+            // 如果已经在顶层窗口中，隐藏“可输入置顶版”跳转链接
+            const topLink = getMiniEl('miniFutTopLevelPipLink');
+            if (topLink) {
+                if (window.self === window.top) {
+                    topLink.classList.add('hidden');
+                } else {
+                    topLink.classList.remove('hidden');
+                }
+            }
 
             // 高亮当前选中币种按钮
             const docRoot = (state.pipWindow && !state.pipWindow.closed && state.pipWindow.document) ? state.pipWindow.document : document;
@@ -1799,89 +2102,93 @@
             if (outTp1) outTp1.textContent = `$${fmtPrice(data.tp1)}`;
         }
 
-        // 将超紧凑合约小窗弹出为脱离浏览器的 OS 桌面置顶悬浮窗（Document Picture-in-Picture API）
-        async function popoutFuturesToDesktopPip() {
+        // 将超紧凑合约小窗弹出为脱离浏览器的 OS 桌面置顶悬浮窗（优先 Document PiP 可交互置顶窗，内嵌 iframe 下自动启用 Canvas Video PiP 跨页置顶窗）
+        async function popoutFuturesToDesktopPip(fromMinimizeBtn = false) {
             const widget = getMiniEl('futuresCompactFloatWidget');
             if (!widget) return;
 
-            // 如果已经在独立置顶小窗中，点击则收回页内
-            if (state.pipWindow && !state.pipWindow.closed) {
+            // 如果不是从顶栏“最小化”按钮触发，且已经在独立置顶小窗中，则点击收回
+            if (!fromMinimizeBtn && state.pipWindow && !state.pipWindow.closed) {
                 state.pipWindow.close();
                 return;
             }
 
-            if (!('documentPictureInPicture' in window)) {
-                showToast('当前环境或浏览器暂不支持脱离浏览器 PiP 窗口，已为您切换为页内最精简右上角悬浮模式（可点“隐背景”并拖拽位置）', 'warn');
-                if (!state.hideMainWorkbenchInMini) toggleHideMainWorkbenchInMini();
-                return;
-            }
-
-            try {
-                const pipWin = await window.documentPictureInPicture.requestWindow({
-                    width: 335,
-                    height: 455
-                });
-                state.pipWindow = pipWin;
-
-                // 拷贝主窗口样式表与 Tailwind 配置到置顶小窗
-                [...document.styleSheets].forEach((styleSheet) => {
-                    try {
-                        const cssRules = [...styleSheet.cssRules].map((rule) => rule.cssText).join('');
-                        const style = document.createElement('style');
-                        style.textContent = cssRules;
-                        pipWin.document.head.appendChild(style);
-                    } catch (e) {
-                        const link = document.createElement('link');
-                        link.rel = 'stylesheet';
-                        link.type = styleSheet.type;
-                        link.media = styleSheet.media;
-                        link.href = styleSheet.href;
-                        pipWin.document.head.appendChild(link);
+            // 1. 优先尝试 Document Picture-in-Picture（支持在小窗内直接打字输入和点击按钮，需顶层窗口上下文）
+            if ('documentPictureInPicture' in window && window.self === window.top) {
+                try {
+                    if (state.pipWindow && !state.pipWindow.closed) {
+                        state.pipWindow.focus();
+                        return;
                     }
-                });
+                    const pipWin = await window.documentPictureInPicture.requestWindow({
+                        width: 340,
+                        height: 475
+                    });
+                    state.pipWindow = pipWin;
 
-                pipWin.document.body.style.background = '#0B0F17';
-                pipWin.document.body.style.margin = '0';
-                pipWin.document.body.style.padding = '6px';
-                pipWin.document.body.style.overflowX = 'hidden';
+                    // 拷贝所有 <style> 与 <link rel="stylesheet">（包含 Tailwind CDN 动态生成的 style 标签）
+                    document.head.querySelectorAll('style, link[rel="stylesheet"]').forEach(node => {
+                        pipWin.document.head.appendChild(node.cloneNode(true));
+                    });
 
-                // 绑定小窗内 onclick / oninput 所需全局函数到 pipWin
-                const fnList = [
-                    'selectCoin', 'setFutDirection', 'syncFutLeverage', 'syncTickerToAll',
-                    'setFutQuickSl', 'onMiniFutInput', 'toggleFuturesMiniPopup',
-                    'popoutFuturesToDesktopPip', 'toggleHideMainWorkbenchInMini'
-                ];
-                fnList.forEach(fnName => {
-                    pipWin[fnName] = (...args) => window[fnName](...args);
-                });
+                    pipWin.document.body.style.background = '#0B0F17';
+                    pipWin.document.body.style.margin = '0';
+                    pipWin.document.body.style.padding = '6px';
+                    pipWin.document.body.style.overflowX = 'hidden';
 
-                widget.className = 'w-full bg-[#0B0F17] border border-indigo-500/60 rounded-2xl text-slate-100 select-none overflow-hidden';
-                pipWin.document.body.appendChild(widget);
+                    // 绑定小窗内 onclick / oninput 所需全局函数到 pipWin
+                    const fnList = [
+                        'selectCoin', 'setFutDirection', 'syncFutLeverage', 'syncTickerToAll',
+                        'setFutQuickSl', 'onMiniFutInput', 'toggleFuturesMiniPopup',
+                        'popoutFuturesToDesktopPip', 'toggleHideMainWorkbenchInMini'
+                    ];
+                    fnList.forEach(fnName => {
+                        pipWin[fnName] = (...args) => window[fnName](...args);
+                    });
 
-                const popBtn = getMiniEl('btnPopoutPipWindow');
-                if (popBtn) popBtn.textContent = '↩ 收回页内';
+                    widget.className = 'w-full bg-[#0B0F17] border border-indigo-500/60 rounded-2xl text-slate-100 select-none overflow-hidden';
+                    pipWin.document.body.appendChild(widget);
 
-                pipWin.addEventListener('pagehide', () => {
-                    const host = document.getElementById('futuresCompactFloatHost');
-                    if (host && widget) {
-                        host.appendChild(widget);
-                        if (state.isFuturesMiniPopup) {
-                            widget.className = 'fixed z-50 right-4 bottom-4 sm:right-6 sm:top-20 sm:bottom-auto w-[315px] bg-[#0B0F17]/95 backdrop-blur-xl border-2 border-indigo-500/70 rounded-2xl shadow-2xl shadow-black/80 text-slate-100 select-none overflow-hidden';
-                        } else {
-                            widget.className = 'hidden fixed z-50 right-4 bottom-4 sm:right-6 sm:top-20 sm:bottom-auto w-[315px] bg-[#0B0F17]/95 backdrop-blur-xl border-2 border-indigo-500/70 rounded-2xl shadow-2xl shadow-black/80 text-slate-100 select-none overflow-hidden';
+                    const popBtn = getMiniEl('btnPopoutPipWindow');
+                    if (popBtn) popBtn.textContent = '↩ 收回页内';
+                    const statusTxt = getMiniEl('miniFutPipStatusText');
+                    if (statusTxt) statusTxt.textContent = '✓ 已脱离浏览器跨页面置顶 (可直接输入)';
+
+                    pipWin.addEventListener('pagehide', () => {
+                        const host = document.getElementById('futuresCompactFloatHost');
+                        if (host && widget) {
+                            host.appendChild(widget);
+                            if (state.isFuturesMiniPopup) {
+                                widget.className = 'fixed z-50 right-4 bottom-4 sm:right-6 sm:top-20 sm:bottom-auto w-[315px] bg-[#0B0F17]/95 backdrop-blur-xl border-2 border-indigo-500/70 rounded-2xl shadow-2xl shadow-black/80 text-slate-100 select-none overflow-hidden';
+                            } else {
+                                widget.className = 'hidden fixed z-50 right-4 bottom-4 sm:right-6 sm:top-20 sm:bottom-auto w-[315px] bg-[#0B0F17]/95 backdrop-blur-xl border-2 border-indigo-500/70 rounded-2xl shadow-2xl shadow-black/80 text-slate-100 select-none overflow-hidden';
+                            }
                         }
-                    }
-                    const btn = document.getElementById('btnPopoutPipWindow');
-                    if (btn) btn.textContent = '🗗 脱离浏览器置顶';
-                    state.pipWindow = null;
-                });
+                        const btn = document.getElementById('btnPopoutPipWindow');
+                        if (btn) btn.textContent = '🗗 跨页置顶';
+                        state.pipWindow = null;
+                    });
 
-                calculateFutures();
-            } catch (err) {
-                // 如果处于受限 iframe 不允许弹出系统 PiP，自动开启精简隐背景悬浮态
-                if (!state.hideMainWorkbenchInMini) toggleHideMainWorkbenchInMini();
-                showToast('当前处于内嵌预览框，已自动为您收起背景工作台，仅保留右上角 315px 迷你悬浮窗（可随意拖拽）！', 'warn');
+                    calculateFutures();
+                    showToast('已弹出跨页面可交互置顶小窗！切到任何其它网页或看盘软件都始终浮在最前面！');
+                    return;
+                } catch (docPipErr) {
+                    console.warn('Document PiP error, falling back to Video PiP:', docPipErr);
+                }
             }
+
+            // 2. 当处于 AI Studio 内嵌预览 iframe 中（浏览器限制 Document PiP 只能在顶层页调用）时，立即启动高清实时 Canvas Video Picture-in-Picture！
+            // Video PiP 允许在 iframe 内直接弹出脱离浏览器的系统级置顶悬浮窗，切换到任何其它网页/标签页都能实时看到！
+            const videoPipOk = await openCanvasVideoPip();
+            if (!videoPipOk) {
+                showToast('请点击小窗上的“↗ 可输入置顶版”在独立顶层页弹出跨页面置顶悬浮窗', 'warn');
+            }
+        }
+
+        function launchTopLevelInteractivePipFromModal() {
+            const modal = document.getElementById('autoPipLaunchModal');
+            if (modal) modal.classList.add('hidden');
+            toggleFuturesMiniPopup(true);
         }
 
         // 支持鼠标拖拽移动页内合约迷你悬浮窗
@@ -1894,7 +2201,7 @@
             let startX = 0, startY = 0, origLeft = 0, origTop = 0;
 
             handle.addEventListener('mousedown', (e) => {
-                if (e.target.closest('button') || (state.pipWindow && !state.pipWindow.closed)) return;
+                if (e.target.closest('button') || e.target.closest('a') || (state.pipWindow && !state.pipWindow.closed)) return;
                 isDragging = true;
                 const rect = widget.getBoundingClientRect();
                 startX = e.clientX;
@@ -4512,6 +4819,11 @@
             calculateOptions();
             renderPortfolioLedger();
             initCompactWidgetDrag();
+            initPipCanvasStream();
+            if (window.location.search.includes('autopip=1') && window.self === window.top) {
+                const modal = document.getElementById('autoPipLaunchModal');
+                if (modal) modal.classList.remove('hidden');
+            }
             // 提示词 6：每次打开页面自动拉取一次实时行情（Gate.io 优先，失败回退 CoinGecko）
             refreshMarketPrices(true);
         };
