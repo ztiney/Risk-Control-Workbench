@@ -126,11 +126,19 @@
                     <span class="text-[11px] font-mono text-slate-500">USDT</span>
                 </div>
 
+                <button id="btnMinimizeToFuturesPopup" onclick="toggleFuturesMiniPopup(true)" class="text-xs font-semibold bg-indigo-500/20 hover:bg-indigo-500/30 text-indigo-300 px-3 py-2 rounded-xl border border-indigo-500/40 transition-all flex items-center gap-1.5 active:scale-95" title="最小化为仅含永续合约计算的悬浮弹窗">
+                    <svg class="w-3.5 h-3.5 text-indigo-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M19 14l-7 7m0 0l-7-7m7 7V3"></path>
+                    </svg>
+                    <span class="hidden sm:inline">最小化(合约弹窗)</span>
+                    <span class="sm:hidden">最小化</span>
+                </button>
+
                 <button id="btnRefreshMarket" onclick="refreshMarketPrices()" class="text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 px-3 py-2 rounded-xl border border-slate-700 transition-all flex items-center gap-1.5 active:scale-95">
                     <svg id="refreshIcon" class="w-3.5 h-3.5 text-amber-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path>
                     </svg>
-                    <span class="hidden sm:inline">刷新实时行情</span>
+                    <span class="hidden sm:inline">刷新价格</span>
                     <span class="sm:hidden">刷新</span>
                 </button>
                 <button onclick="copyActivePlan()" class="text-xs font-semibold bg-amber-500 hover:bg-amber-400 text-slate-950 px-3 sm:px-3.5 py-2 rounded-xl shadow-lg shadow-amber-500/20 transition-all flex items-center gap-1.5 active:scale-95">
@@ -144,7 +152,7 @@
         </div>
     </header>
 
-    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-5 space-y-5">
+    <main id="mainWorkbenchContainer" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-5 space-y-5">
 
         <!-- 一、全局【总风险敞口防火墙】横幅 (实时汇总现货 + 合约 + 期权最大亏损总额) -->
         <section id="firewallCard" class="bg-terminal-card border border-emerald-500/35 rounded-2xl p-4 sm:px-6 shadow-xl transition-all">
@@ -182,20 +190,36 @@
         </section>
 
         <!-- 二、顶部主力资产实时行情看板 -->
-        <section class="space-y-2.5">
+        <section id="priceTickerSection" class="space-y-2.5">
+            <!-- 提示词 5 & 6：拉取失败红色警告横幅 -->
+            <div id="priceFetchErrorBanner" class="hidden p-3.5 rounded-2xl bg-rose-950/80 border-2 border-rose-500 text-rose-200 text-xs sm:text-sm font-extrabold flex flex-wrap items-center justify-between gap-3 shadow-lg shadow-rose-500/20">
+                <div class="flex items-center gap-2.5">
+                    <span class="px-2 py-0.5 rounded bg-rose-500 text-white font-mono text-xs animate-pulse">红灯警告</span>
+                    <span class="text-rose-300">实时价拉取失败，当前显示为内置旧价，仅供参考，请勿按此价下单</span>
+                </div>
+                <button type="button" onclick="refreshMarketPrices()" class="px-3 py-1 rounded-lg bg-rose-500 hover:bg-rose-400 text-white text-xs font-bold transition-all">
+                    立即重试拉取
+                </button>
+            </div>
+
             <div class="flex flex-wrap items-center justify-between gap-2">
-                <div class="flex items-center gap-2 text-xs text-slate-400">
+                <div class="flex flex-wrap items-center gap-2 text-xs text-slate-400">
                     <span id="liveIndicatorDot" class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
                     <span>点击卡片切换标的并自动同步最新市价到四大模块</span>
+                    <span class="text-slate-600">|</span>
+                    <span id="priceUpdateTimeText" class="font-mono text-xs text-emerald-400 font-semibold">现价更新时间：正在拉取实时行情...</span>
                 </div>
                 <div class="flex flex-wrap items-center gap-2">
+                    <button type="button" onclick="refreshMarketPrices()" class="text-[11px] font-bold bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 border border-amber-500/40 px-2.5 py-1 rounded-lg transition-all flex items-center gap-1">
+                        <span>↻ 刷新价格</span>
+                    </button>
                     <div class="flex items-center gap-1.5 bg-terminal-card border border-terminal-border rounded-lg px-2 py-1">
                         <input type="text" id="customCoinSymbol" placeholder="自定义币种如 SUI" maxlength="10" class="w-24 bg-transparent text-[11px] font-mono uppercase text-white placeholder-slate-500 focus:outline-none">
                         <input type="number" id="customCoinPrice" placeholder="现价" step="any" class="w-20 bg-terminal-input border border-terminal-border rounded px-1.5 py-0.5 text-[11px] font-mono text-amber-400 focus:outline-none">
                         <button type="button" onclick="applyCustomCoin()" class="text-[11px] font-semibold bg-slate-800 hover:bg-slate-700 text-amber-400 px-2 py-0.5 rounded transition-colors">应用</button>
                     </div>
                     <div id="marketSourceStatus" class="text-[11px] font-mono text-slate-400 bg-terminal-card px-2.5 py-1 rounded-lg border border-terminal-border">
-                        基准行情：2026-11-14 市场最新参考价
+                        数据源：Gate.io / CoinGecko
                     </div>
                 </div>
             </div>
@@ -428,22 +452,51 @@
 
                     <!-- 当前选定的执行止损触发价汇总（保留原 ID spotSlPrice） -->
                     <div class="flex items-center justify-between pt-2 border-t border-terminal-border/70">
-                        <span class="text-[11px] text-slate-300 font-semibold">当前选定【执行止损】触发价：</span>
                         <div class="flex items-center gap-1.5">
-                            <input type="number" id="spotSlPrice" value="67450" min="0.000001" step="any" oninput="onSpotSlPriceInput()" class="w-32 text-right font-mono text-xs font-bold bg-terminal-card border border-rose-500/40 rounded-lg px-2.5 py-1 text-rose-400 focus:outline-none">
+                            <span class="text-[11px] text-slate-300 font-semibold">当前选定【执行止损】触发价：</span>
+                            <button type="button" onclick="clearSpotStopLoss()" class="text-[10px] text-slate-400 hover:text-rose-400 underline" title="清空止损价以测试无止损拦截">清空止损</button>
+                        </div>
+                        <div class="flex items-center gap-1.5">
+                            <input type="number" id="spotSlPrice" value="67450" min="0" step="any" placeholder="必填止损价" oninput="onSpotSlPriceInput()" class="w-32 text-right font-mono text-xs font-bold bg-terminal-card border border-rose-500/40 rounded-lg px-2.5 py-1 text-rose-400 focus:outline-none">
                             <span class="text-[11px] font-mono text-slate-500">USDT</span>
                         </div>
                     </div>
                 </div>
 
-                <div class="pt-3 border-t border-terminal-border/80 flex items-center justify-between gap-2">
-                    <label class="inline-flex items-center gap-2 cursor-pointer select-none">
-                        <input type="checkbox" id="spotIncludeFee" checked onchange="calculateSpot()" class="w-4 h-4 rounded accent-amber-500">
-                        <span class="text-xs text-slate-300">计入双边手续费 (0.1%×2)</span>
-                    </label>
-                    <button type="button" onclick="addSpotToLedger()" class="text-xs font-semibold bg-sky-500/15 hover:bg-sky-500/25 text-sky-300 border border-sky-500/40 px-3 py-2 rounded-xl transition-all active:scale-95">
-                        + 加入全局风险账本
-                    </button>
+                <!-- 提示词 2：现货开仓前三行必填检查 -->
+                <div id="spotPreCheckBox" class="p-3.5 rounded-xl bg-terminal-input border border-sky-500/30 space-y-2.5">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-bold text-sky-400">📋 开仓前三行自检（写不出来不让进账本）</span>
+                        <span class="text-[10px] font-mono text-slate-400">缺一不可</span>
+                    </div>
+                    <div class="space-y-2 text-xs">
+                        <div>
+                            <label class="block text-[11px] text-slate-300 mb-1">1. 为什么买／为什么开 <span class="text-rose-400">*必填</span></label>
+                            <input type="text" id="spotTradeReason" placeholder="例如：回踩日线支撑位缩量止跌，博弈前高突破" oninput="clearPreCheckAlert('spot')" class="w-full bg-terminal-card border border-terminal-border rounded-lg px-2.5 py-1.5 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-sky-400">
+                        </div>
+                        <div class="flex items-center justify-between bg-terminal-card/70 px-2.5 py-1.5 rounded-lg border border-terminal-border/70">
+                            <span class="text-[11px] text-slate-300">2. 跌破哪个价算错 (止损价)：</span>
+                            <strong id="spotCheckLine2" class="font-mono text-xs text-rose-400">$67,450.00</strong>
+                        </div>
+                        <div class="flex items-center justify-between bg-terminal-card/70 px-2.5 py-1.5 rounded-lg border border-terminal-border/70">
+                            <span class="text-[11px] text-slate-300">3. 这一单最多亏多少 (触发亏损额)：</span>
+                            <strong id="spotCheckLine3" class="font-mono text-xs text-amber-400">-100.00 U</strong>
+                        </div>
+                    </div>
+                    <div id="spotPreCheckAlert" class="hidden p-2.5 rounded-lg bg-rose-500/20 border border-rose-500 text-rose-300 text-xs font-bold space-y-1.5"></div>
+                </div>
+
+                <div class="pt-3 border-t border-terminal-border/80 space-y-2">
+                    <div class="flex items-center justify-between gap-2">
+                        <label class="inline-flex items-center gap-2 cursor-pointer select-none">
+                            <input type="checkbox" id="spotIncludeFee" checked onchange="calculateSpot()" class="w-4 h-4 rounded accent-amber-500">
+                            <span class="text-xs text-slate-300">计入双边手续费 (0.1%×2)</span>
+                        </label>
+                        <button type="button" id="btnAddSpotLedger" onclick="addSpotToLedger()" class="text-xs font-semibold bg-sky-500/15 hover:bg-sky-500/25 text-sky-300 border border-sky-500/40 px-3 py-2 rounded-xl transition-all active:scale-95">
+                            + 加入全局风险账本
+                        </button>
+                    </div>
+                    <div id="spotFirewallLockReason" class="hidden text-[11px] font-mono text-rose-400 bg-rose-500/10 border border-rose-500/30 rounded-lg px-2.5 py-1.5 text-right"></div>
                 </div>
             </div>
 
@@ -452,10 +505,15 @@
                 <div id="spotPnlCard" class="relative overflow-hidden bg-terminal-card border border-rose-500/45 rounded-2xl p-5 sm:p-6 shadow-2xl transition-all">
                     <div id="spotPnlGlow" class="pointer-events-none absolute -top-24 -right-24 w-64 h-64 rounded-full bg-rose-500/15 blur-3xl"></div>
                     <div class="relative flex flex-wrap items-center justify-between gap-2 mb-4">
-                        <span id="spotStatusBadge" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-extrabold bg-rose-500/20 text-rose-400 border border-rose-500/40">
-                            <span class="w-2 h-2 rounded-full bg-rose-400 animate-ping"></span>
-                            当前处于【浮亏状态】
-                        </span>
+                        <div class="flex flex-wrap items-center gap-2">
+                            <span id="spotStatusBadge" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-extrabold bg-rose-500/20 text-rose-400 border border-rose-500/40">
+                                <span class="w-2 h-2 rounded-full bg-rose-400 animate-ping"></span>
+                                当前处于【浮亏状态】
+                            </span>
+                            <span id="spotBreakevenCardBadge" class="hidden inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-extrabold bg-emerald-500 text-slate-950 shadow-lg shadow-emerald-500/20">
+                                🛡️ 已保本 (打到止损亏 0.00 U)
+                            </span>
+                        </div>
                         <div class="text-xs font-mono text-amber-400 bg-amber-500/10 border border-amber-500/30 px-2.5 py-1 rounded-lg">
                             以损定仓建议投入：<strong id="spotRecInvest">4,000.00</strong> USDT (<span id="spotRecQty">0.0563</span> 枚)
                         </div>
@@ -541,6 +599,29 @@
                         <div id="spotAdviceTitle" class="text-xs font-extrabold text-amber-400 mb-1">🛡️ 持仓诊断：正常回调浮亏区间（未破止损底线）</div>
                         <p id="spotAdviceDesc" class="text-xs text-slate-200 leading-relaxed">尚未触及止损线，切忌恐慌割肉在地板上，挂好止损条件单按剧本持有即可。</p>
                     </div>
+
+                    <!-- 提示词 1：现货浮盈时在止盈表旁边显示“浮盈回吐额度”与“把止损上移到成本价”按钮（浮亏时隐藏） -->
+                    <div id="spotBreakevenBar" class="hidden px-4 sm:px-6 py-3.5 bg-emerald-500/10 border-b border-emerald-500/30 flex flex-wrap items-center justify-between gap-3">
+                        <div class="space-y-0.5">
+                            <div class="flex flex-wrap items-center gap-2 text-xs">
+                                <span class="font-bold text-emerald-300">💰 浮盈回吐额度：</span>
+                                <strong id="spotProfitGivebackAmount" class="font-mono text-sm font-extrabold text-emerald-400">+0.00 U</strong>
+                                <span class="text-[11px] text-slate-400">（若不保护利润，跌回成本价将全部吐回）</span>
+                            </div>
+                            <div id="spotBreakevenResultText" class="text-[11px] font-mono text-amber-300">
+                                点击右侧按钮一键将止损移至成本价，锁定立于不败之地
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <span id="spotBreakevenZeroLossTag" class="hidden px-2.5 py-1 rounded-lg bg-emerald-500/20 border border-emerald-500/40 font-mono text-xs font-extrabold text-emerald-300">
+                                ✓ 已保本 · 打到止损亏 0.00 U
+                            </span>
+                            <button type="button" id="btnMoveSpotSlToBreakeven" onclick="moveSpotSlToBreakeven()" class="px-3.5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-xs shadow-lg shadow-emerald-500/20 transition-all active:scale-95">
+                                把止损上移到成本价
+                            </button>
+                        </div>
+                    </div>
+
                     <div class="overflow-x-auto">
                         <table class="w-full text-left border-collapse text-xs sm:text-sm">
                             <thead>
@@ -554,11 +635,11 @@
                             </thead>
                             <tbody class="divide-y divide-terminal-border/60">
                                 <tr class="bg-rose-500/[0.04]">
-                                    <td class="py-3 px-4 font-bold text-rose-400">止损底线 SL (100%)</td>
+                                    <td class="py-3 px-4 font-bold text-rose-400" id="spotTblSlTitle">止损底线 SL (100%)</td>
                                     <td class="py-3 px-3 font-mono font-bold text-rose-400" id="spotTblSlPrice">67,450.00</td>
                                     <td class="py-3 px-3 font-mono text-slate-300" id="spotTblSlDist">-1.80%</td>
                                     <td class="py-3 px-3 font-mono font-bold text-rose-400 text-right" id="spotTblSlPnl">-103.90 U</td>
-                                    <td class="py-3 px-4 text-xs text-rose-300">跌破即市价清仓，绝不扛单</td>
+                                    <td class="py-3 px-4 text-xs text-rose-300" id="spotTblSlAction">跌破即市价清仓，绝不扛单</td>
                                 </tr>
                                 <tr>
                                     <td class="py-3 px-4 font-bold text-emerald-400">TP1 第一止盈 (减 35%)</td>
@@ -591,7 +672,24 @@
         <!-- ===================================================================== -->
         <!-- TAB 2：永续合约开仓与风控测算 (PERPETUALS / FUTURES)                    -->
         <!-- ===================================================================== -->
+        <div id="futuresMiniPopupBackdrop" class="hidden fixed inset-0 z-40 bg-slate-950/85 backdrop-blur-md" onclick="toggleFuturesMiniPopup(false)"></div>
         <div id="panel-futures" class="hidden grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+            <!-- 最小化弹窗顶部栏（仅在最小化合约弹窗模式下显示） -->
+            <div id="futuresPopupHeader" class="hidden lg:col-span-12 bg-gradient-to-r from-indigo-950/90 via-terminal-card to-terminal-card border border-indigo-500/40 rounded-xl px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 shadow-lg">
+                <div class="flex items-center gap-2.5">
+                    <span class="px-2 py-0.5 rounded bg-indigo-500 text-white text-[11px] font-extrabold">迷你弹窗模式</span>
+                    <span class="text-xs sm:text-sm font-bold text-white">⚡ 永续合约快速计算器</span>
+                    <div class="flex items-center gap-1 ml-2">
+                        <button type="button" onclick="selectCoin('BTC')" class="px-2 py-0.5 rounded text-[11px] font-mono bg-terminal-input hover:bg-slate-800 text-amber-400 border border-terminal-border">BTC</button>
+                        <button type="button" onclick="selectCoin('ETH')" class="px-2 py-0.5 rounded text-[11px] font-mono bg-terminal-input hover:bg-slate-800 text-sky-400 border border-terminal-border">ETH</button>
+                        <button type="button" onclick="selectCoin('SOL')" class="px-2 py-0.5 rounded text-[11px] font-mono bg-terminal-input hover:bg-slate-800 text-emerald-400 border border-terminal-border">SOL</button>
+                        <button type="button" onclick="selectCoin('BNB')" class="px-2 py-0.5 rounded text-[11px] font-mono bg-terminal-input hover:bg-slate-800 text-yellow-400 border border-terminal-border">BNB</button>
+                    </div>
+                </div>
+                <button type="button" onclick="toggleFuturesMiniPopup(false)" class="px-3 py-1 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-extrabold transition-all shadow">
+                    ↗ 还原完整工作台
+                </button>
+            </div>
             <div class="lg:col-span-5 bg-terminal-card border border-terminal-border rounded-2xl p-5 shadow-xl space-y-4">
                 <div class="flex items-center justify-between border-b border-terminal-border/80 pb-3">
                     <div class="flex items-center gap-2">
@@ -693,10 +791,34 @@
                     </div>
                 </div>
 
-                <div class="pt-2">
-                    <button type="button" onclick="addFuturesToLedger()" class="w-full py-2.5 text-xs font-bold bg-sky-500/15 hover:bg-sky-500/25 text-sky-300 border border-sky-500/40 rounded-xl transition-all active:scale-98">
+                <!-- 提示词 2：永续合约开仓前三行必填检查 -->
+                <div id="futPreCheckBox" class="p-3.5 rounded-xl bg-terminal-input border border-sky-500/30 space-y-2.5">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-bold text-sky-400">📋 开仓前三行自检（写不出来不让进账本）</span>
+                        <span class="text-[10px] font-mono text-slate-400">缺一不可</span>
+                    </div>
+                    <div class="space-y-2 text-xs">
+                        <div>
+                            <label class="block text-[11px] text-slate-300 mb-1">1. 为什么买／为什么开 <span class="text-rose-400">*必填</span></label>
+                            <input type="text" id="futTradeReason" placeholder="例如：4H 突破趋势线回踩确认，资金费率健康" oninput="clearPreCheckAlert('futures')" class="w-full bg-terminal-card border border-terminal-border rounded-lg px-2.5 py-1.5 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-sky-400">
+                        </div>
+                        <div class="flex items-center justify-between bg-terminal-card/70 px-2.5 py-1.5 rounded-lg border border-terminal-border/70">
+                            <span class="text-[11px] text-slate-300">2. 跌破哪个价算错 (止损价)：</span>
+                            <strong id="futCheckLine2" class="font-mono text-xs text-rose-400">$66,626.83</strong>
+                        </div>
+                        <div class="flex items-center justify-between bg-terminal-card/70 px-2.5 py-1.5 rounded-lg border border-terminal-border/70">
+                            <span class="text-[11px] text-slate-300">3. 这一单最多亏多少 (触发亏损额)：</span>
+                            <strong id="futCheckLine3" class="font-mono text-xs text-amber-400">-150.00 U</strong>
+                        </div>
+                    </div>
+                    <div id="futPreCheckAlert" class="hidden p-2.5 rounded-lg bg-rose-500/20 border border-rose-500 text-rose-300 text-xs font-bold space-y-1.5"></div>
+                </div>
+
+                <div class="pt-2 space-y-2">
+                    <button type="button" id="btnAddFutLedger" onclick="addFuturesToLedger()" class="w-full py-2.5 text-xs font-bold bg-sky-500/15 hover:bg-sky-500/25 text-sky-300 border border-sky-500/40 rounded-xl transition-all active:scale-98">
                         + 将此永续合约计划加入全局风险账本
                     </button>
+                    <div id="futFirewallLockReason" class="hidden text-[11px] font-mono text-rose-400 bg-rose-500/10 border border-rose-500/30 rounded-lg px-2.5 py-1.5 text-center"></div>
                 </div>
             </div>
 
@@ -875,10 +997,34 @@
                     </div>
                 </div>
 
-                <div class="pt-1">
-                    <button type="button" onclick="addDcaToLedger()" class="w-full py-2.5 text-xs font-bold bg-sky-500/15 hover:bg-sky-500/25 text-sky-300 border border-sky-500/40 rounded-xl transition-all active:scale-98">
+                <!-- 提示词 2：分批补仓开仓前三行必填检查 -->
+                <div id="dcaPreCheckBox" class="p-3.5 rounded-xl bg-terminal-input border border-sky-500/30 space-y-2.5">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-bold text-sky-400">📋 开仓前三行自检（写不出来不让进账本）</span>
+                        <span class="text-[10px] font-mono text-slate-400">缺一不可</span>
+                    </div>
+                    <div class="space-y-2 text-xs">
+                        <div>
+                            <label class="block text-[11px] text-slate-300 mb-1">1. 为什么买／为什么开 <span class="text-rose-400">*必填</span></label>
+                            <input type="text" id="dcaTradeReason" placeholder="例如：周线级别关键买区，按 1:1.5 分批左侧接针" oninput="clearPreCheckAlert('dca')" class="w-full bg-terminal-card border border-terminal-border rounded-lg px-2.5 py-1.5 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-sky-400">
+                        </div>
+                        <div class="flex items-center justify-between bg-terminal-card/70 px-2.5 py-1.5 rounded-lg border border-terminal-border/70">
+                            <span class="text-[11px] text-slate-300">2. 跌破哪个价算错 (硬止损价)：</span>
+                            <strong id="dcaCheckLine2" class="font-mono text-xs text-rose-400">$63,500.00</strong>
+                        </div>
+                        <div class="flex items-center justify-between bg-terminal-card/70 px-2.5 py-1.5 rounded-lg border border-terminal-border/70">
+                            <span class="text-[11px] text-slate-300">3. 这一单最多亏多少 (触发亏损额)：</span>
+                            <strong id="dcaCheckLine3" class="font-mono text-xs text-amber-400">-214.61 U</strong>
+                        </div>
+                    </div>
+                    <div id="dcaPreCheckAlert" class="hidden p-2.5 rounded-lg bg-rose-500/20 border border-rose-500 text-rose-300 text-xs font-bold space-y-1.5"></div>
+                </div>
+
+                <div class="pt-1 space-y-2">
+                    <button type="button" id="btnAddDcaLedger" onclick="addDcaToLedger()" class="w-full py-2.5 text-xs font-bold bg-sky-500/15 hover:bg-sky-500/25 text-sky-300 border border-sky-500/40 rounded-xl transition-all active:scale-98">
                         + 将摊平后的组合持仓推入全局风险账本
                     </button>
+                    <div id="dcaFirewallLockReason" class="hidden text-[11px] font-mono text-rose-400 bg-rose-500/10 border border-rose-500/30 rounded-lg px-2.5 py-1.5 text-center"></div>
                 </div>
             </div>
 
@@ -1047,10 +1193,37 @@
                     </div>
                 </div>
 
-                <div class="pt-1">
-                    <button type="button" onclick="addOptionToLedger()" class="w-full py-2.5 text-xs font-bold bg-indigo-500/20 hover:bg-indigo-500/30 text-indigo-300 border border-indigo-500/40 rounded-xl transition-all active:scale-98">
+                <!-- 期权标的失效止损价 & 开仓前三行必填检查 -->
+                <div id="optPreCheckBox" class="p-3.5 rounded-xl bg-terminal-input border border-indigo-500/30 space-y-2.5">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-bold text-indigo-300">📋 开仓前三行自检（写不出来不让进账本）</span>
+                        <span class="text-[10px] font-mono text-slate-400">缺一不可</span>
+                    </div>
+                    <div class="space-y-2 text-xs">
+                        <div>
+                            <label class="block text-[11px] text-slate-300 mb-1">1. 为什么买／为什么开 <span class="text-rose-400">*必填</span></label>
+                            <input type="text" id="optTradeReason" placeholder="例如：重大宏观事件前IV偏低，买入看涨博弈波动率扩张" oninput="clearPreCheckAlert('options')" class="w-full bg-terminal-card border border-terminal-border rounded-lg px-2.5 py-1.5 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-indigo-400">
+                        </div>
+                        <div class="flex items-center justify-between gap-2 bg-terminal-card/70 px-2.5 py-1.5 rounded-lg border border-terminal-border/70">
+                            <span class="text-[11px] text-slate-300">2. 跌破哪个价算错 (标的止损价)：</span>
+                            <div class="flex items-center gap-1">
+                                <input type="number" id="optSlPrice" value="65253.08" min="0" step="any" placeholder="必填止损价" oninput="calculateOptions()" class="w-24 text-right font-mono text-xs font-bold bg-terminal-input border border-rose-500/40 rounded px-1.5 py-0.5 text-rose-400 focus:outline-none">
+                                <span class="text-[10px] font-mono text-slate-500">U</span>
+                            </div>
+                        </div>
+                        <div class="flex items-center justify-between bg-terminal-card/70 px-2.5 py-1.5 rounded-lg border border-terminal-border/70">
+                            <span class="text-[11px] text-slate-300">3. 这一单最多亏多少 (触发亏损额)：</span>
+                            <strong id="optCheckLine3" class="font-mono text-xs text-amber-400">-330.00 U</strong>
+                        </div>
+                    </div>
+                    <div id="optPreCheckAlert" class="hidden p-2.5 rounded-lg bg-rose-500/20 border border-rose-500 text-rose-300 text-xs font-bold space-y-1.5"></div>
+                </div>
+
+                <div class="pt-1 space-y-2">
+                    <button type="button" id="btnAddOptLedger" onclick="addOptionToLedger()" class="w-full py-2.5 text-xs font-bold bg-indigo-500/20 hover:bg-indigo-500/30 text-indigo-300 border border-indigo-500/40 rounded-xl transition-all active:scale-98">
                         + 将此期权策略加入全局风险账本
                     </button>
+                    <div id="optFirewallLockReason" class="hidden text-[11px] font-mono text-rose-400 bg-rose-500/10 border border-rose-500/30 rounded-lg px-2.5 py-1.5 text-center"></div>
                 </div>
             </div>
 
@@ -1177,6 +1350,9 @@
                         <div class="text-[11px] text-slate-400">当前组合实时净盈亏</div>
                         <div id="ledgerTotalPnl" class="font-mono text-sm sm:text-base font-extrabold text-slate-300 tabular-nums">0.00 USDT (0.00%)</div>
                     </div>
+                    <button type="button" onclick="addQuickNoSlPlanToLedger()" class="text-xs font-semibold text-rose-300 hover:text-white px-2.5 py-1.5 rounded-lg border border-rose-500/40 bg-rose-500/15 hover:bg-rose-500/25 transition-colors" title="快速测试提示词3：加一笔没设止损的计划进账本，自动排最前且红字标注">
+                        + 记入未设止损计划
+                    </button>
                     <button id="btnClearLedger" onclick="clearPortfolio()" class="hidden text-xs text-rose-400 hover:text-rose-300 px-2.5 py-1.5 rounded-lg border border-rose-500/30 hover:bg-rose-500/10 transition-colors">
                         清空持仓
                     </button>
@@ -1184,7 +1360,7 @@
             </div>
 
             <div id="ledgerEmptyState" class="p-7 text-center text-xs sm:text-sm text-slate-400">
-                暂无记录的持仓或策略计划。在上方任意标签页（现货 / 永续合约 / 分批补仓 / 欧式期权）设置好参数后，点击 <span class="text-sky-400 font-semibold">“+ 加入全局风险账本”</span> 即可实时纳入总风险敞口监控。
+                暂无记录的持仓或策略计划。在上方任意标签页（现货 / 永续合约 / 分批补仓 / 欧式期权）填写开仓前三行自检后，点击 <span class="text-sky-400 font-semibold">“+ 加入全局风险账本”</span> 即可实时纳入总风险敞口监控。
             </div>
 
             <div id="ledgerTableWrap" class="hidden overflow-x-auto">
@@ -1193,10 +1369,11 @@
                         <tr class="border-b border-terminal-border/80 bg-terminal-input/50 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
                             <th class="py-3 px-4 sm:px-6">标的 / 策略类型</th>
                             <th class="py-3 px-3">仓位规模</th>
-                            <th class="py-3 px-3">成本 / 止损 / 行权参数</th>
+                            <th class="py-3 px-3">成本 / 止损 / 开仓理由</th>
                             <th class="py-3 px-3">当前市价</th>
                             <th class="py-3 px-3">占用资金</th>
-                            <th class="py-3 px-3">最大风险敞口</th>
+                            <th class="py-3 px-3">这一单最多亏(触发亏损)</th>
+                            <th class="py-3 px-3">可承受亏损 (U)</th>
                             <th class="py-3 px-3 text-right">当前实时盈亏</th>
                             <th class="py-3 px-4 sm:px-6 text-right">操作</th>
                         </tr>
@@ -1290,10 +1467,18 @@
         const state = {
             activeTab: 'spot',           // 'spot' | 'futures' | 'dca' | 'options'
             selectedCoin: 'BTC',
+            isFuturesMiniPopup: false,   // 最小化合约计算器弹窗模式
+            priceFetchFailed: false,     // 价格拉取失败标志（置灰旧价并亮红灯）
+            priceUpdateTime: '',
+            priceSource: '',
+            firewallLocked: false,       // 防火墙超标锁定状态
             // 现货
             spotSlMode: 'A',             // 'A' (风险倒推模式) | 'B' (技术位模式)
             spotSlPct: 5.0,
             spotPreTradeMode: false,     // 未持仓试算开关
+            spotIsBreakeven: false,      // 现货是否已点击“把止损上移到成本价”处于已保本状态
+            spotPreBreakevenDist: 0,     // 保本上移前的止损距离缓存
+            spotSlCleared: false,        // 用户是否手动清空了现货止损价
             spotPlanText: '',
             coinSpotSettings: {},        // 按币种记忆现货成本价、持仓数量、止损设置
             // 永续合约
@@ -1341,6 +1526,25 @@
             return num.toFixed(5);
         }
 
+        // 最小化为仅含永续合约计算的悬浮弹窗
+        function toggleFuturesMiniPopup(enable) {
+            state.isFuturesMiniPopup = !!enable;
+            const backdrop = document.getElementById('futuresMiniPopupBackdrop');
+            const header = document.getElementById('futuresPopupHeader');
+            const futPanel = document.getElementById('panel-futures');
+            if (state.isFuturesMiniPopup) {
+                backdrop.classList.remove('hidden');
+                header.classList.remove('hidden');
+                futPanel.classList.remove('hidden');
+                futPanel.className = 'fixed z-50 inset-x-3 sm:inset-x-auto sm:left-1/2 sm:-translate-x-1/2 top-4 bottom-4 sm:top-8 sm:bottom-8 w-auto sm:w-[94vw] max-w-5xl overflow-y-auto bg-terminal-bg border-2 border-indigo-500/60 rounded-2xl p-4 sm:p-6 shadow-2xl grid grid-cols-1 lg:grid-cols-12 gap-5 items-start';
+                calculateFutures();
+            } else {
+                backdrop.classList.add('hidden');
+                header.classList.add('hidden');
+                futPanel.className = `${state.activeTab === 'futures' ? '' : 'hidden '}grid grid-cols-1 lg:grid-cols-12 gap-6 items-start`;
+            }
+        }
+
         // =========================================================================
         // 2. 本地存储持久化 & 全局总风险敞口防火墙
         // =========================================================================
@@ -1365,6 +1569,8 @@
                 slPct: state.spotSlPct || 5,
                 techSlPrice: isFinite(techSlPrice) && techSlPrice > 0 ? techSlPrice : 0,
                 slPrice: isFinite(slPrice) && slPrice > 0 ? slPrice : 0,
+                isBreakeven: !!state.spotIsBreakeven,
+                preBreakevenDist: state.spotPreBreakevenDist || 0,
                 preTradeMode: !!state.spotPreTradeMode,
                 planEntry: isFinite(planEntry) && planEntry > 0 ? planEntry : (isFinite(entry) && entry > 0 ? entry : 100),
                 planInvest: isFinite(planInvest) && planInvest >= 0 ? planInvest : 2000
@@ -1376,6 +1582,7 @@
             const coin = MARKET_COINS[symbol];
             const saved = state.coinSpotSettings[symbol];
             document.getElementById('spotMarket').value = coin.price;
+            state.spotSlCleared = false;
 
             if (saved && isFinite(saved.entry) && saved.entry > 0) {
                 document.getElementById('spotEntry').value = saved.entry;
@@ -1386,6 +1593,8 @@
                 }
                 state.spotSlMode = saved.slMode === 'B' ? 'B' : 'A';
                 state.spotSlPct = isFinite(saved.slPct) && saved.slPct > 0 ? saved.slPct : 5;
+                state.spotIsBreakeven = !!saved.isBreakeven;
+                state.spotPreBreakevenDist = saved.preBreakevenDist || 0;
                 document.getElementById('spotSlPct').value = state.spotSlPct;
                 document.getElementById('spotSlSlider').value = Math.min(state.spotSlPct, 25);
                 const defaultTech = fmtRaw(saved.entry * 0.95);
@@ -1395,10 +1604,11 @@
                 state.spotPreTradeMode = !!saved.preTradeMode;
                 document.getElementById('spotPreTradeToggle').checked = state.spotPreTradeMode;
             } else {
-                // 从未录入过才用 defaultCost
                 const defEntry = coin.defaultCost;
                 const defInvest = 2000;
                 const defQty = Number((defInvest / defEntry).toFixed(6));
+                state.spotIsBreakeven = false;
+                state.spotPreBreakevenDist = 0;
                 document.getElementById('spotEntry').value = defEntry;
                 document.getElementById('spotInvest').value = defInvest;
                 document.getElementById('spotQty').value = defQty;
@@ -1487,13 +1697,16 @@
             const usedEl = document.getElementById('firewallUsedText');
             const hintEl = document.getElementById('firewallHintText');
 
-            if (totalRisk > capDollar) {
+            const isOverCap = totalRisk > capDollar + 1e-4;
+            state.firewallLocked = isOverCap;
+
+            if (isOverCap) {
                 card.className = 'bg-rose-950/35 border-2 border-rose-500 rounded-2xl p-4 sm:px-6 shadow-xl transition-all';
                 badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-extrabold bg-rose-500 text-white animate-pulse';
                 badge.innerHTML = `🚨 总风险敞口超标锁定 · 严禁继续加仓`;
                 usedEl.className = 'text-rose-400 font-extrabold';
                 hintEl.className = 'text-rose-300 font-semibold';
-                hintEl.textContent = `警报：若所有持仓同时触及止损，将合计亏损 $${fmtUSDT(totalRisk)}，已超出红线 $${fmtUSDT(totalRisk - capDollar)}！请立即缩减同方向仓位。`;
+                hintEl.textContent = `警报：若所有持仓同时触及止损，将合计亏损 $${fmtUSDT(totalRisk)}，已超出红线 $${fmtUSDT(totalRisk - capDollar)}！所有加仓按钮已强制锁定。`;
             } else if (ratioOfCap >= 75) {
                 card.className = 'bg-terminal-card border border-amber-500/60 rounded-2xl p-4 sm:px-6 shadow-xl transition-all';
                 badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-extrabold bg-amber-500/20 text-amber-400 border border-amber-500/40';
@@ -1509,40 +1722,94 @@
                 hintEl.className = 'text-slate-400';
                 hintEl.textContent = `剩余安全风险额度：$${fmtUSDT(capDollar - totalRisk)} USDT（防多币种同涨同跌共振大回撤）`;
             }
+
+            // 提示词 4：总风险敞口超过上限时，加入账本按钮变灰、不可点击，并在旁边显示锁定原因；回到上限以下自动恢复
+            const btnConfigs = [
+                {
+                    btnId: 'btnAddSpotLedger',
+                    reasonId: 'spotFirewallLockReason',
+                    normalCls: 'text-xs font-semibold bg-sky-500/15 hover:bg-sky-500/25 text-sky-300 border border-sky-500/40 px-3 py-2 rounded-xl transition-all active:scale-95',
+                    lockedCls: 'text-xs font-semibold bg-slate-800 text-slate-500 border border-slate-700 px-3 py-2 rounded-xl cursor-not-allowed opacity-60'
+                },
+                {
+                    btnId: 'btnAddFutLedger',
+                    reasonId: 'futFirewallLockReason',
+                    normalCls: 'w-full py-2.5 text-xs font-bold bg-sky-500/15 hover:bg-sky-500/25 text-sky-300 border border-sky-500/40 rounded-xl transition-all active:scale-98',
+                    lockedCls: 'w-full py-2.5 text-xs font-bold bg-slate-800 text-slate-500 border border-slate-700 rounded-xl cursor-not-allowed opacity-60'
+                },
+                {
+                    btnId: 'btnAddDcaLedger',
+                    reasonId: 'dcaFirewallLockReason',
+                    normalCls: 'w-full py-2.5 text-xs font-bold bg-sky-500/15 hover:bg-sky-500/25 text-sky-300 border border-sky-500/40 rounded-xl transition-all active:scale-98',
+                    lockedCls: 'w-full py-2.5 text-xs font-bold bg-slate-800 text-slate-500 border border-slate-700 rounded-xl cursor-not-allowed opacity-60'
+                },
+                {
+                    btnId: 'btnAddOptLedger',
+                    reasonId: 'optFirewallLockReason',
+                    normalCls: 'w-full py-2.5 text-xs font-bold bg-indigo-500/20 hover:bg-indigo-500/30 text-indigo-300 border border-indigo-500/40 rounded-xl transition-all active:scale-98',
+                    lockedCls: 'w-full py-2.5 text-xs font-bold bg-slate-800 text-slate-500 border border-slate-700 rounded-xl cursor-not-allowed opacity-60'
+                }
+            ];
+
+            const lockMsg = `🔒 防火墙已锁定：当前总风险敞口 $${fmtUSDT(totalRisk)} (${usedPct.toFixed(2)}%) 已超过上限 $${fmtUSDT(capDollar)} (${capPct}%)，严禁继续加仓`;
+            btnConfigs.forEach(cfg => {
+                const btnEl = document.getElementById(cfg.btnId);
+                const reasonEl = document.getElementById(cfg.reasonId);
+                if (btnEl) {
+                    btnEl.disabled = isOverCap;
+                    btnEl.className = isOverCap ? cfg.lockedCls : cfg.normalCls;
+                }
+                if (reasonEl) {
+                    if (isOverCap) {
+                        reasonEl.textContent = lockMsg;
+                        reasonEl.classList.remove('hidden');
+                    } else {
+                        reasonEl.textContent = '';
+                        reasonEl.classList.add('hidden');
+                    }
+                }
+            });
+
             saveToStorage();
         }
 
         // =========================================================================
-        // 3. 顶部行情看板与四标签页切换
+        // 3. 顶部行情看板与四标签页切换 (提示词 5 & 提示词 6)
         // =========================================================================
         function renderTickerCards() {
             const grid = document.getElementById('tickerGrid');
+            const isFailed = !!state.priceFetchFailed;
             grid.innerHTML = Object.values(MARKET_COINS).map(coin => {
                 const isSelected = state.selectedCoin === coin.symbol;
                 const isDown = coin.change24h < 0;
-                const changeCls = isDown ? 'text-rose-400 bg-rose-500/15 border-rose-500/30' : 'text-emerald-400 bg-emerald-500/15 border-emerald-500/30';
+                const changeCls = isFailed
+                    ? 'text-slate-500 bg-slate-800/60 border-slate-700'
+                    : (isDown ? 'text-rose-400 bg-rose-500/15 border-rose-500/30' : 'text-emerald-400 bg-emerald-500/15 border-emerald-500/30');
                 const sign = coin.change24h > 0 ? '+' : '';
-                const borderCls = isSelected
-                    ? 'border-amber-500 bg-amber-500/[0.08] shadow-lg shadow-amber-500/10'
-                    : 'border-terminal-border bg-terminal-card hover:bg-terminal-cardHover';
+                const borderCls = isFailed
+                    ? (isSelected ? 'border-rose-500/60 bg-slate-900/80 opacity-75' : 'border-slate-800 bg-slate-900/60 opacity-65')
+                    : (isSelected
+                        ? 'border-amber-500 bg-amber-500/[0.08] shadow-lg shadow-amber-500/10'
+                        : 'border-terminal-border bg-terminal-card hover:bg-terminal-cardHover');
                 const hasSaved = !!state.coinSpotSettings[coin.symbol];
+                const priceColorCls = isFailed ? 'text-slate-500' : 'text-white';
 
                 return `
                     <button type="button" onclick="selectCoin('${coin.symbol}')" class="text-left p-3.5 sm:p-4 rounded-2xl border ${borderCls} transition-all active:scale-[0.99]">
                         <div class="flex items-center justify-between mb-1.5">
                             <div class="flex items-center gap-2">
-                                <span class="w-2.5 h-2.5 rounded-full" style="background-color: ${coin.color}"></span>
-                                <span class="font-bold text-sm sm:text-base text-white">${coin.symbol}</span>
-                                <span class="text-xs text-slate-400 hidden sm:inline">${coin.name}</span>
+                                <span class="w-2.5 h-2.5 rounded-full" style="background-color: ${isFailed ? '#64748B' : coin.color}"></span>
+                                <span class="font-bold text-sm sm:text-base ${isFailed ? 'text-slate-400' : 'text-white'}">${coin.symbol}</span>
+                                <span class="text-xs text-slate-500 hidden sm:inline">${coin.name}</span>
                             </div>
                             <span class="font-mono text-[11px] font-semibold px-2 py-0.5 rounded-md border ${changeCls}">
-                                ${sign}${coin.change24h.toFixed(2)}%
+                                ${isFailed ? '内置旧价' : `${sign}${coin.change24h.toFixed(2)}%`}
                             </span>
                         </div>
                         <div class="flex items-baseline justify-between">
-                            <div class="font-mono text-base sm:text-xl font-extrabold text-white tabular-nums">$${fmtPrice(coin.price)}</div>
-                            <span class="text-[11px] font-medium ${isSelected ? 'text-amber-400' : 'text-slate-500'}">
-                                ${isSelected ? (hasSaved ? '已记忆成本' : '已选中') : (hasSaved ? '恢复录入 →' : '同步市价 →')}
+                            <div class="font-mono text-base sm:text-xl font-extrabold ${priceColorCls} tabular-nums">$${fmtPrice(coin.price)}</div>
+                            <span class="text-[11px] font-medium ${isFailed ? 'text-rose-400/80' : (isSelected ? 'text-amber-400' : 'text-slate-500')}">
+                                ${isFailed ? '旧价仅供参考' : (isSelected ? (hasSaved ? '已记忆成本' : '已选中') : (hasSaved ? '恢复录入 →' : '同步市价 →'))}
                             </span>
                         </div>
                     </button>
@@ -1551,7 +1818,6 @@
         }
 
         function selectCoin(symbol) {
-            // 切换前先保存当前币种录入的现货参数
             if (state.selectedCoin && MARKET_COINS[state.selectedCoin]) {
                 saveCurrentCoinSpotSettings();
             }
@@ -1562,16 +1828,13 @@
             document.querySelectorAll('.coin-badge-text').forEach(el => el.textContent = `${symbol} / USDT`);
             document.querySelectorAll('.coin-sym-text').forEach(el => el.textContent = symbol);
 
-            // 1. 现货同步：按币种恢复上次录入值；从未录入过才用 defaultCost
             const hadSaved = !!state.coinSpotSettings[symbol];
             applyCoinSpotSettingsToDom(symbol);
             calculateSpot();
 
-            // 2. 合约同步
             document.getElementById('futEntry').value = coin.price;
             setFutQuickSl(0.03);
 
-            // 3. 分批补仓同步
             const savedEntry = state.coinSpotSettings[symbol]?.entry || coin.defaultCost;
             document.getElementById('dcaInitPrice').value = savedEntry;
             state.dcaTranches = [
@@ -1582,11 +1845,11 @@
             renderDcaTranches();
             calculateDca();
 
-            // 4. 期权同步
             document.getElementById('optSpotPrice').value = coin.price;
             const strikeStep = coin.price >= 10000 ? 1000 : (coin.price >= 500 ? 50 : 5);
             const otmStrike = Math.ceil((coin.price * 1.05) / strikeStep) * strikeStep;
             document.getElementById('optStrikePrice').value = otmStrike;
+            document.getElementById('optSlPrice').value = fmtRaw(coin.price * 0.95);
             estimateFairPremium(true);
 
             renderTickerCards();
@@ -1613,7 +1876,7 @@
             selectCoin(sym);
         }
 
-        function syncTickerToAll() {
+        function syncTickerToAll(silent = false) {
             const coin = MARKET_COINS[state.selectedCoin];
             document.getElementById('spotMarket').value = coin.price;
             calculateSpot();
@@ -1622,58 +1885,134 @@
             calculateDca();
             document.getElementById('optSpotPrice').value = coin.price;
             calculateOptions();
-            showToast(`已将 ${coin.symbol} 最新市价 $${fmtPrice(coin.price)} 同步至所有模块`);
+            if (!silent) {
+                showToast(`已将 ${coin.symbol} 最新市价 $${fmtPrice(coin.price)} 同步至所有模块`);
+            }
         }
 
-        async function refreshMarketPrices() {
+        // 提示词 5 & 提示词 6：Gate 公开接口为主，失败回退 CoinGecko；两者都失败时显示红色警告并置灰旧价格
+        async function fetchFromGateIo() {
+            const pairs = ['BTC_USDT', 'ETH_USDT', 'SOL_USDT', 'BNB_USDT'];
+            const pairToSymbol = {
+                BTC_USDT: 'BTC',
+                ETH_USDT: 'ETH',
+                SOL_USDT: 'SOL',
+                BNB_USDT: 'BNB'
+            };
+            // 先尝试按单交易对并发请求 Gate.io v4 spot tickers（实测支持 CORS * 且返回 currency_pair, last, change_percentage）
+            const requests = pairs.map(pair => {
+                const ctrl = new AbortController();
+                const t = setTimeout(() => ctrl.abort(), 3500);
+                return fetch(`https://api.gateio.ws/api/v4/spot/tickers?currency_pair=${pair}`, { signal: ctrl.signal })
+                    .then(r => {
+                        clearTimeout(t);
+                        if (!r.ok) throw new Error(`Gate HTTP ${r.status}`);
+                        return r.json();
+                    });
+            });
+            const results = await Promise.all(requests);
+            let updatedCount = 0;
+            results.forEach(arr => {
+                const item = Array.isArray(arr) ? arr[0] : arr;
+                if (item && item.currency_pair && pairToSymbol[item.currency_pair]) {
+                    const sym = pairToSymbol[item.currency_pair];
+                    const lastPrice = parseFloat(item.last);
+                    const chgPct = parseFloat(item.change_percentage);
+                    if (isFinite(lastPrice) && lastPrice > 0) {
+                        MARKET_COINS[sym].price = lastPrice;
+                        if (isFinite(chgPct)) {
+                            MARKET_COINS[sym].change24h = chgPct;
+                        }
+                        updatedCount++;
+                    }
+                }
+            });
+            if (updatedCount < 4) throw new Error('Gate incomplete ticker data');
+            return 'Gate.io';
+        }
+
+        async function fetchFromCoinGecko() {
+            const controller = new AbortController();
+            const timer = setTimeout(() => controller.abort(), 3500);
+            const resp = await fetch(
+                'https://api.coingecko.com/api/v3/simple/price?ids=bitcoin,ethereum,solana,binancecoin&vs_currencies=usd&include_24hr_change=true',
+                { signal: controller.signal }
+            );
+            clearTimeout(timer);
+            if (!resp.ok) throw new Error('CoinGecko HTTP ' + resp.status);
+            const data = await resp.json();
+            let count = 0;
+            if (data.bitcoin?.usd) {
+                MARKET_COINS.BTC.price = data.bitcoin.usd;
+                if (typeof data.bitcoin.usd_24h_change === 'number') MARKET_COINS.BTC.change24h = data.bitcoin.usd_24h_change;
+                count++;
+            }
+            if (data.ethereum?.usd) {
+                MARKET_COINS.ETH.price = data.ethereum.usd;
+                if (typeof data.ethereum.usd_24h_change === 'number') MARKET_COINS.ETH.change24h = data.ethereum.usd_24h_change;
+                count++;
+            }
+            if (data.solana?.usd) {
+                MARKET_COINS.SOL.price = data.solana.usd;
+                if (typeof data.solana.usd_24h_change === 'number') MARKET_COINS.SOL.change24h = data.solana.usd_24h_change;
+                count++;
+            }
+            if (data.binancecoin?.usd) {
+                MARKET_COINS.BNB.price = data.binancecoin.usd;
+                if (typeof data.binancecoin.usd_24h_change === 'number') MARKET_COINS.BNB.change24h = data.binancecoin.usd_24h_change;
+                count++;
+            }
+            if (count === 0) throw new Error('CoinGecko empty data');
+            return 'CoinGecko';
+        }
+
+        async function refreshMarketPrices(isAutoInit = false) {
             const icon = document.getElementById('refreshIcon');
             const statusEl = document.getElementById('marketSourceStatus');
             const dot = document.getElementById('liveIndicatorDot');
-            icon.classList.add('animate-spin-once');
-            statusEl.textContent = '正在拉取 CoinGecko 实时行情...';
+            const timeEl = document.getElementById('priceUpdateTimeText');
+            const errBanner = document.getElementById('priceFetchErrorBanner');
 
-            const controller = new AbortController();
-            const timer = setTimeout(() => controller.abort(), 3500);
+            if (icon) icon.classList.add('animate-spin-once');
+            statusEl.textContent = '正在拉取 Gate.io 实时行情...';
+            timeEl.textContent = '现价更新时间：正在同步最新现价...';
 
             try {
-                const resp = await fetch(
-                    'https://api.coingecko.com/api/v3/simple/price?ids=bitcoin,ethereum,solana,binancecoin&vs_currencies=usd&include_24hr_change=true',
-                    { signal: controller.signal }
-                );
-                clearTimeout(timer);
-                if (!resp.ok) throw new Error('API Error');
-                const data = await resp.json();
+                let sourceName = '';
+                try {
+                    sourceName = await fetchFromGateIo();
+                } catch (gateErr) {
+                    statusEl.textContent = 'Gate 接口受限，正在回退至 CoinGecko...';
+                    sourceName = await fetchFromCoinGecko();
+                }
 
-                if (data.bitcoin?.usd) {
-                    MARKET_COINS.BTC.price = data.bitcoin.usd;
-                    if (typeof data.bitcoin.usd_24h_change === 'number') MARKET_COINS.BTC.change24h = data.bitcoin.usd_24h_change;
-                }
-                if (data.ethereum?.usd) {
-                    MARKET_COINS.ETH.price = data.ethereum.usd;
-                    if (typeof data.ethereum.usd_24h_change === 'number') MARKET_COINS.ETH.change24h = data.ethereum.usd_24h_change;
-                }
-                if (data.solana?.usd) {
-                    MARKET_COINS.SOL.price = data.solana.usd;
-                    if (typeof data.solana.usd_24h_change === 'number') MARKET_COINS.SOL.change24h = data.solana.usd_24h_change;
-                }
-                if (data.binancecoin?.usd) {
-                    MARKET_COINS.BNB.price = data.binancecoin.usd;
-                    if (typeof data.binancecoin.usd_24h_change === 'number') MARKET_COINS.BNB.change24h = data.binancecoin.usd_24h_change;
-                }
+                state.priceFetchFailed = false;
+                const nowStr = new Date().toLocaleString('zh-CN', { hour12: false });
+                state.priceUpdateTime = nowStr;
+                state.priceSource = sourceName;
+
+                errBanner.classList.add('hidden');
+                dot.className = 'w-2 h-2 rounded-full bg-emerald-400 animate-ping';
+                timeEl.className = 'font-mono text-xs text-emerald-400 font-semibold';
+                timeEl.textContent = `现价更新时间：${nowStr}`;
+                statusEl.innerHTML = `<span class="text-emerald-400">● 实时行情正常 (${sourceName})</span>`;
 
                 renderTickerCards();
-                syncTickerToAll();
+                syncTickerToAll(isAutoInit);
                 renderPortfolioLedger();
-                const nowStr = new Date().toLocaleTimeString('zh-CN', { hour12: false });
-                dot.className = 'w-2 h-2 rounded-full bg-emerald-400 animate-ping';
-                statusEl.innerHTML = `<span class="text-emerald-400">● 实时行情已更新 (${nowStr})</span>`;
-            } catch (e) {
-                clearTimeout(timer);
-                dot.className = 'w-2 h-2 rounded-full bg-amber-400';
-                statusEl.innerHTML = `<span class="text-amber-400">● 沙盒网络受限，已启用最新基准价（支持手动微调现价）</span>`;
-                showToast('外部接口受限，已保留最新基准价并支持手动输入微调', 'warn');
+            } catch (err) {
+                state.priceFetchFailed = true;
+                errBanner.classList.remove('hidden');
+                dot.className = 'w-2 h-2 rounded-full bg-rose-500 animate-ping';
+                timeEl.className = 'font-mono text-xs text-rose-400 font-bold';
+                timeEl.textContent = `现价更新时间：拉取失败（当前为内置旧价）`;
+                statusEl.innerHTML = `<span class="text-rose-400 font-bold">● 实时价拉取失败 (已亮红灯)</span>`;
+
+                renderTickerCards();
+                renderPortfolioLedger();
+                showToast('实时价拉取失败，当前显示为内置旧价，请勿按此价下单', 'warn');
             } finally {
-                icon.classList.remove('animate-spin-once');
+                if (icon) icon.classList.remove('animate-spin-once');
             }
         }
 
@@ -1687,7 +2026,9 @@
                     panel.classList.remove('hidden');
                 } else {
                     btn.className = 'py-2.5 px-3 rounded-xl text-xs sm:text-sm font-bold transition-all flex items-center justify-center gap-1.5 text-slate-400 hover:text-white hover:bg-terminal-cardHover';
-                    panel.classList.add('hidden');
+                    if (!(t === 'futures' && state.isFuturesMiniPopup)) {
+                        panel.classList.add('hidden');
+                    }
                 }
             });
             if (tabName === 'options') calculateOptions();
@@ -1715,7 +2056,7 @@
         }
 
         // =========================================================================
-        // 4. TAB 1: 现货持仓、双模式止损、未持仓试算与三段式风控
+        // 4. TAB 1: 现货持仓、双模式止损、保本上移与三段式风控 (提示词 1)
         // =========================================================================
         function syncSpotPreTradeUi() {
             const box = document.getElementById('spotPreTradeBox');
@@ -1755,25 +2096,66 @@
                 document.getElementById('spotInvest').value = planInvest;
                 document.getElementById('spotQty').value = planQty;
             }
+            state.spotIsBreakeven = false;
             calculateSpot();
         }
 
         function onSpotRiskPctInput() {
+            state.spotIsBreakeven = false;
             calculateSpot();
         }
 
         function setSpotSlMode(mode) {
             state.spotSlMode = mode === 'B' ? 'B' : 'A';
+            state.spotSlCleared = false;
+            if (mode === 'A') state.spotIsBreakeven = false;
             calculateSpot();
         }
 
         function onSpotTechSlInput() {
+            const raw = document.getElementById('spotTechSlPrice').value.trim();
             state.spotSlMode = 'B';
+            state.spotIsBreakeven = false;
+            if (raw === '' || parseFloat(raw) <= 0) {
+                state.spotSlCleared = true;
+                document.getElementById('spotSlPrice').value = '';
+            } else {
+                state.spotSlCleared = false;
+            }
             calculateSpot();
+        }
+
+        function clearSpotStopLoss() {
+            state.spotSlCleared = true;
+            state.spotIsBreakeven = false;
+            document.getElementById('spotSlPrice').value = '';
+            document.getElementById('spotTechSlPrice').value = '';
+            calculateSpot();
+            showToast('已清空现货止损价，此时点击加入账本将触发三行检查拦截', 'warn');
+        }
+
+        // 提示词 1：把当前现货的止损价改成成本价，显示“打到止损亏 0.00 U”，标记为“已保本”，并按新的保本止损价重新计算 TP1/TP2/TP3
+        function moveSpotSlToBreakeven() {
+            const entry = parseFloat(document.getElementById('spotEntry').value) || 0;
+            const market = parseFloat(document.getElementById('spotMarket').value) || 0;
+            if (entry <= 0 || market <= entry) return;
+
+            const currentSl = parseFloat(document.getElementById('spotSlPrice').value) || (entry * 0.95);
+            if (entry > currentSl) {
+                state.spotPreBreakevenDist = entry - currentSl;
+            }
+            state.spotSlMode = 'B';
+            state.spotSlCleared = false;
+            state.spotIsBreakeven = true;
+            document.getElementById('spotTechSlPrice').value = fmtRaw(entry);
+            document.getElementById('spotSlPrice').value = fmtRaw(entry);
+            calculateSpot();
+            showToast('已将现货止损上移到成本价！打到止损亏 0.00 U，已标记为【已保本】');
         }
 
         function onSpotEntryOrMarketChange() {
             const entry = parseFloat(document.getElementById('spotEntry').value) || 0;
+            const market = parseFloat(document.getElementById('spotMarket').value) || 0;
             const qty = parseFloat(document.getElementById('spotQty').value) || 0;
             if (entry > 0 && qty > 0) {
                 document.getElementById('spotInvest').value = Number((qty * entry).toFixed(2));
@@ -1781,6 +2163,14 @@
             if (state.spotPreTradeMode && entry > 0) {
                 document.getElementById('spotPlanEntry').value = entry;
                 document.getElementById('spotPlanInvest').value = document.getElementById('spotInvest').value;
+            }
+            if (market <= entry) {
+                state.spotIsBreakeven = false;
+            } else if (state.spotIsBreakeven) {
+                const techSl = parseFloat(document.getElementById('spotTechSlPrice').value) || 0;
+                if (Math.abs(techSl - entry) > 1e-4) {
+                    state.spotIsBreakeven = false;
+                }
             }
             calculateSpot();
         }
@@ -1813,11 +2203,12 @@
             calculateSpot();
         }
 
-        // 原滑杆保留，作为模式 A 的快捷输入
         function syncSpotSlPct(val) {
             let pct = Math.min(Math.max(parseFloat(val) || 1, 0.2), 80);
             state.spotSlPct = pct;
             state.spotSlMode = 'A';
+            state.spotSlCleared = false;
+            state.spotIsBreakeven = false;
             document.getElementById('spotSlPct').value = pct;
             document.getElementById('spotSlSlider').value = Math.min(pct, 25);
 
@@ -1825,7 +2216,6 @@
             const entry = Math.max(parseFloat(document.getElementById('spotEntry').value) || 0, 0);
             const qty = Math.max(parseFloat(document.getElementById('spotQty').value) || 0, 0);
             if (account > 0 && entry > 0 && qty > 0) {
-                // 由滑杆比例反推单笔风险%，使模式A公式 止损价 = 成本价 - (账户总本金 × 单笔风险% ÷ 持仓数量) 完全对应滑杆幅度
                 const impliedLoss = entry * (pct / 100) * qty;
                 const impliedRiskPct = Number(((impliedLoss / account) * 100).toFixed(2));
                 document.getElementById('spotRiskPct').value = Math.max(impliedRiskPct, 0.05);
@@ -1840,10 +2230,20 @@
         }
 
         function onSpotSlPriceInput() {
+            const raw = document.getElementById('spotSlPrice').value.trim();
             const entry = parseFloat(document.getElementById('spotEntry').value) || 0;
-            const sl = parseFloat(document.getElementById('spotSlPrice').value) || 0;
+            const sl = parseFloat(raw);
+            if (raw === '' || isNaN(sl) || sl <= 0) {
+                state.spotSlCleared = true;
+                state.spotIsBreakeven = false;
+                calculateSpot();
+                return;
+            }
+            state.spotSlCleared = false;
+            state.spotIsBreakeven = (marketIsAboveEntry() && Math.abs(sl - entry) < 1e-4);
             if (entry > 0 && sl > 0) {
-                if (state.spotSlMode === 'B') {
+                if (state.spotSlMode === 'B' || state.spotIsBreakeven) {
+                    state.spotSlMode = 'B';
                     document.getElementById('spotTechSlPrice').value = sl;
                 } else {
                     const pct = Math.abs((entry - sl) / entry) * 100;
@@ -1854,9 +2254,16 @@
             calculateSpot();
         }
 
+        function marketIsAboveEntry() {
+            const entry = parseFloat(document.getElementById('spotEntry').value) || 0;
+            const market = parseFloat(document.getElementById('spotMarket').value) || 0;
+            return market > entry && entry > 0;
+        }
+
         function spotTestProfit() {
             const mkt = parseFloat(document.getElementById('spotMarket').value) || 68000;
             document.getElementById('spotEntry').value = fmtRaw(mkt * 0.95);
+            state.spotIsBreakeven = false;
             onSpotEntryOrMarketChange();
         }
 
@@ -1891,17 +2298,13 @@
 
             if (entry <= 0 || market <= 0 || qty <= 0) return;
 
-            // =================================================================
-            // 改造 1：双模式止损计算（A 风险倒推模式 vs B 技术位模式）
-            // =================================================================
-            // 模式 A：止损价 = 成本价 −（账户总本金 × 单笔风险% ÷ 持仓数量）
+            // 1. 模式 A 计算
             const rawSlA = entry - (maxRiskDollar / qty);
             const slA = Math.max(rawSlA, 0);
             const distAPct = entry > 0 ? ((entry - slA) / entry) * 100 : 0;
             const lossA = Math.max((entry - slA) * qty, 0);
             const overBudgetA = rawSlA < 0 || lossA > maxRiskDollar + 1e-4;
 
-            // 同步更新模式 A 快捷滑杆显示
             state.spotSlPct = Number(distAPct.toFixed(2));
             if (document.activeElement !== document.getElementById('spotSlPct')) {
                 document.getElementById('spotSlPct').value = state.spotSlPct;
@@ -1920,7 +2323,7 @@
                 statusAEl.className = 'text-[11px] text-rose-400 font-bold';
             }
 
-            // 模式 B：技术位模式（用户填技术止损价，反算实际亏损额和占账户比例）
+            // 2. 模式 B 计算
             const techSlInput = parseFloat(document.getElementById('spotTechSlPrice').value) || 0;
             const slB = Math.max(techSlInput, 0);
             const distBPct = entry > 0 && slB > 0 ? ((entry - slB) / entry) * 100 : 0;
@@ -1930,9 +2333,14 @@
 
             document.getElementById('spotModeBSlPrice').textContent = slB > 0 ? `$${fmtPrice(slB)}` : '--';
             document.getElementById('spotModeBDistPct').textContent = slB > 0 ? `${distBPct >= 0 ? '-' : '+'}${Math.abs(distBPct).toFixed(2)}%` : '--';
-            document.getElementById('spotModeBLoss').textContent = `-${fmtUSDT(lossB)} U (${lossBPctOfAcct.toFixed(2)}%)`;
+            document.getElementById('spotModeBLoss').textContent = state.spotIsBreakeven && Math.abs(slB - entry) < 1e-4
+                ? `0.00 U (0.00% · 已保本)`
+                : `-${fmtUSDT(lossB)} U (${lossBPctOfAcct.toFixed(2)}%)`;
             const statusBEl = document.getElementById('spotModeBBudgetStatus');
-            if (slB <= 0 || slB >= entry) {
+            if (state.spotIsBreakeven && Math.abs(slB - entry) < 1e-4) {
+                statusBEl.textContent = '🛡️ 已保本（打到止损亏 0.00 U）';
+                statusBEl.className = 'text-[11px] text-emerald-400 font-extrabold';
+            } else if (slB <= 0 || slB >= entry) {
                 statusBEl.textContent = '⚠️ 请填低于成本的止损价';
                 statusBEl.className = 'text-[11px] text-amber-400 font-bold';
             } else if (!overBudgetB) {
@@ -1943,7 +2351,7 @@
                 statusBEl.className = 'text-[11px] text-rose-400 font-bold';
             }
 
-            // 切换模式 A / B 选中高亮与执行止损价
+            // 3. 模式选中态与执行止损价
             const cardA = document.getElementById('spotModeACard');
             const cardB = document.getElementById('spotModeBCard');
             const checkA = document.getElementById('spotModeACheck');
@@ -1953,12 +2361,14 @@
             if (state.spotSlMode === 'B') {
                 cardB.className = 'cursor-pointer rounded-xl p-3 border-2 border-sky-400 bg-sky-500/[0.08] transition-all space-y-2 shadow-lg shadow-sky-500/10';
                 checkB.className = 'text-[10px] font-mono px-1.5 py-0.5 rounded bg-sky-400 text-slate-950 font-extrabold';
-                checkB.textContent = '执行中';
+                checkB.textContent = state.spotIsBreakeven ? '已保本' : '执行中';
                 cardA.className = 'cursor-pointer rounded-xl p-3 border border-terminal-border bg-terminal-card/70 hover:border-slate-600 transition-all space-y-2';
                 checkA.className = 'text-[10px] font-mono px-1.5 py-0.5 rounded bg-slate-800 text-slate-400';
                 checkA.textContent = '点击选定';
-                activeBadge.textContent = '当前执行：模式 B (技术位)';
-                activeBadge.className = 'text-[11px] font-mono px-2 py-0.5 rounded bg-sky-500/20 text-sky-300 border border-sky-500/40 font-bold';
+                activeBadge.textContent = state.spotIsBreakeven ? '当前执行：已保本止损 (成本价)' : '当前执行：模式 B (技术位)';
+                activeBadge.className = state.spotIsBreakeven
+                    ? 'text-[11px] font-mono px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 font-bold'
+                    : 'text-[11px] font-mono px-2 py-0.5 rounded bg-sky-500/20 text-sky-300 border border-sky-500/40 font-bold';
             } else {
                 cardA.className = 'cursor-pointer rounded-xl p-3 border-2 border-amber-500 bg-amber-500/[0.07] transition-all space-y-2 shadow-lg shadow-amber-500/10';
                 checkA.className = 'text-[10px] font-mono px-1.5 py-0.5 rounded bg-amber-500 text-slate-950 font-extrabold';
@@ -1970,13 +2380,18 @@
                 activeBadge.className = 'text-[11px] font-mono px-2 py-0.5 rounded bg-amber-500/20 text-amber-400 border border-amber-500/40 font-bold';
             }
 
-            const sl = state.spotSlMode === 'B' ? slB : slA;
-            if (document.activeElement !== document.getElementById('spotSlPrice')) {
-                document.getElementById('spotSlPrice').value = fmtRaw(sl);
+            let sl = state.spotSlCleared ? 0 : (state.spotSlMode === 'B' ? slB : slA);
+            if (!state.spotSlCleared && document.activeElement !== document.getElementById('spotSlPrice')) {
+                document.getElementById('spotSlPrice').value = sl > 0 ? fmtRaw(sl) : '';
             }
 
-            // 改造 5：止损距离超过 8% 时标红提示“入场位置离止损太远：减仓或放弃”
-            const activeSlDistPct = entry > 0 ? ((entry - sl) / entry) * 100 : 0;
+            // 如果现价跌回成本以下或止损不再等于成本价，自动解除“已保本”状态
+            const isFloatingProfit = market > entry;
+            if (!isFloatingProfit || Math.abs(sl - entry) > 1e-4) {
+                state.spotIsBreakeven = false;
+            }
+
+            const activeSlDistPct = entry > 0 && sl > 0 ? ((entry - sl) / entry) * 100 : 0;
             const warnEl = document.getElementById('spotSlDistanceWarn');
             const warnTxt = document.getElementById('spotSlDistanceWarnText');
             if (activeSlDistPct > 8) {
@@ -1986,8 +2401,9 @@
                 warnEl.classList.add('hidden');
             }
 
-            const slDist = Math.max(entry - sl, entry * 0.002);
-            const recQty = maxRiskDollar / slDist;
+            // 止盈与以损定仓距离：若已点击“把止损上移到成本价”，按新的保本止损价 (sl = entry) 与当前浮盈空间重新计算 TP1/TP2/TP3
+            const baseRiskDist = Math.max(entry - (sl > 0 ? sl : entry * 0.95), entry * 0.002);
+            const recQty = maxRiskDollar / baseRiskDist;
             const recInvest = Math.min(recQty * entry, account);
             document.getElementById('spotRecInvest').textContent = fmtUSDT(recInvest);
             document.getElementById('spotRecQty').textContent = fmtQty(recInvest / entry);
@@ -1995,10 +2411,43 @@
             const currVal = qty * market;
             const feeRate = includeFee ? 0.001 : 0;
             const totalFees = (invest + currVal) * feeRate;
-            const netPnl = (market - entry) * qty - totalFees;
+            const grossProfit = (market - entry) * qty;
+            const netPnl = grossProfit - totalFees;
             const roi = invest > 0 ? (netPnl / invest) * 100 : 0;
             const movePct = ((market - entry) / entry) * 100;
-            const isProfit = netPnl >= 0;
+            const isProfit = market > entry;
+
+            // 提示词 1：现货处于浮盈时（现价高于成本），在止盈表旁边显示“浮盈回吐额度”与“把止损上移到成本价”按钮；浮亏时不显示
+            const beBar = document.getElementById('spotBreakevenBar');
+            const givebackEl = document.getElementById('spotProfitGivebackAmount');
+            const beResText = document.getElementById('spotBreakevenResultText');
+            const beZeroTag = document.getElementById('spotBreakevenZeroLossTag');
+            const btnMoveBe = document.getElementById('btnMoveSpotSlToBreakeven');
+            const cardBeBadge = document.getElementById('spotBreakevenCardBadge');
+
+            if (isFloatingProfit) {
+                beBar.classList.remove('hidden');
+                const givebackVal = Math.max(grossProfit, 0);
+                givebackEl.textContent = `+${fmtUSDT(givebackVal)} U`;
+                if (state.spotIsBreakeven) {
+                    cardBeBadge.classList.remove('hidden');
+                    beZeroTag.classList.remove('hidden');
+                    beResText.textContent = `已将止损价锁定在成本价 $${fmtPrice(entry)}，打到止损亏 0.00 U，浮盈已受保本保护！`;
+                    beResText.className = 'text-[11px] font-mono text-emerald-300 font-bold';
+                    btnMoveBe.textContent = '✓ 已保本 (止损=成本价)';
+                    btnMoveBe.className = 'px-3.5 py-2 rounded-xl bg-emerald-500/25 text-emerald-300 border border-emerald-500/50 font-extrabold text-xs transition-all';
+                } else {
+                    cardBeBadge.classList.add('hidden');
+                    beZeroTag.classList.add('hidden');
+                    beResText.textContent = `当前账面浮盈 +${fmtUSDT(givebackVal)} U，若跌回成本价 $${fmtPrice(entry)} 将全部吐回`;
+                    beResText.className = 'text-[11px] font-mono text-amber-300';
+                    btnMoveBe.textContent = '把止损上移到成本价';
+                    btnMoveBe.className = 'px-3.5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-xs shadow-lg shadow-emerald-500/20 transition-all active:scale-95';
+                }
+            } else {
+                beBar.classList.add('hidden');
+                cardBeBadge.classList.add('hidden');
+            }
 
             const card = document.getElementById('spotPnlCard');
             const glow = document.getElementById('spotPnlGlow');
@@ -2009,7 +2458,7 @@
                 card.className = 'relative overflow-hidden bg-terminal-card border border-emerald-500/45 rounded-2xl p-5 sm:p-6 shadow-2xl transition-all';
                 glow.className = 'pointer-events-none absolute -top-24 -right-24 w-64 h-64 rounded-full bg-emerald-500/15 blur-3xl';
                 badge.className = 'inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-extrabold bg-emerald-500/20 text-emerald-400 border border-emerald-500/40';
-                badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span>${state.spotPreTradeMode ? '试算状态【高于计划入场价】' : '当前处于【浮盈状态】'}`;
+                badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span>${state.spotIsBreakeven ? '当前处于【浮盈 · 已保本】' : (state.spotPreTradeMode ? '试算状态【高于计划入场价】' : '当前处于【浮盈状态】')}`;
                 boxPnl.className = 'bg-emerald-500/10 border border-emerald-500/30 rounded-xl p-3.5';
             } else {
                 card.className = 'relative overflow-hidden bg-terminal-card border border-rose-500/45 rounded-2xl p-5 sm:p-6 shadow-2xl transition-all';
@@ -2038,18 +2487,29 @@
                 document.getElementById('spotOutBePct').className = 'font-mono text-lg sm:text-xl font-bold text-amber-400 tabular-nums';
                 document.getElementById('spotOutBePrice').textContent = `保本价 ${fmtPrice(bePrice)}`;
             } else {
-                const cushPct = ((market - bePrice) / market) * 100;
+                const cushPct = ((market - entry) / market) * 100;
                 document.getElementById('spotBeTitle').textContent = '盈利安全垫缓冲';
                 document.getElementById('spotOutBePct').textContent = `${Math.max(cushPct, 0).toFixed(2)}%`;
                 document.getElementById('spotOutBePct').className = 'font-mono text-lg sm:text-xl font-bold text-emerald-400 tabular-nums';
-                document.getElementById('spotOutBePrice').textContent = `保本线 ${fmtPrice(bePrice)}`;
+                document.getElementById('spotOutBePrice').textContent = state.spotIsBreakeven ? `已保本止损 ${fmtPrice(entry)}` : `保本线 ${fmtPrice(bePrice)}`;
             }
 
-            const tp1 = entry + slDist * 1.5;
-            const tp2 = entry + slDist * 2.5;
-            const tp3Ref = market * 0.972;
+            // 提示词 1 第 3 条：点完“把止损上移到成本价”之后，止盈表里的 TP1、TP2、TP3 按新的保本止损价 (sl = entry) 重新算一遍
+            let tp1, tp2, tp3Ref;
+            const effectiveSlForRuler = sl > 0 ? sl : entry * 0.95;
+            if (state.spotIsBreakeven) {
+                const beStep = Math.max(market - sl, sl * 0.025);
+                tp1 = sl + beStep * 1.5;
+                tp2 = sl + beStep * 2.5;
+                tp3Ref = Math.max(market * 0.972, sl);
+            } else {
+                const slDist = Math.max(entry - effectiveSlForRuler, entry * 0.002);
+                tp1 = entry + slDist * 1.5;
+                tp2 = entry + slDist * 2.5;
+                tp3Ref = market * 0.972;
+            }
 
-            const minV = Math.min(sl, market) * 0.985;
+            const minV = Math.min(effectiveSlForRuler, market) * 0.985;
             const maxV = Math.max(tp2, market) * 1.015;
             const span = Math.max(maxV - minV, 1e-6);
             const toPct = v => Math.min(Math.max(((v - minV) / span) * 100, 4), 96);
@@ -2057,13 +2517,13 @@
             const pEntry = toPct(entry);
             document.getElementById('spotRulerLoss').style.width = `${pEntry}%`;
             document.getElementById('spotRulerProfit').style.width = `${100 - pEntry}%`;
-            document.getElementById('spotPinSl').style.left = `${toPct(sl)}%`;
+            document.getElementById('spotPinSl').style.left = `${toPct(effectiveSlForRuler)}%`;
             document.getElementById('spotPinEntry').style.left = `${pEntry}%`;
             document.getElementById('spotPinMarket').style.left = `${toPct(market)}%`;
             document.getElementById('spotPinTp1').style.left = `${toPct(tp1)}%`;
             document.getElementById('spotPinTp2').style.left = `${toPct(tp2)}%`;
 
-            document.getElementById('spotLblSl').textContent = fmtPrice(sl);
+            document.getElementById('spotLblSl').textContent = sl > 0 ? fmtPrice(sl) : '未设';
             document.getElementById('spotLblEntry').textContent = fmtPrice(entry);
             document.getElementById('spotLblMarket').textContent = fmtPrice(market);
             document.getElementById('spotLblTp1').textContent = fmtPrice(tp1);
@@ -2074,7 +2534,7 @@
             const advDesc = document.getElementById('spotAdviceDesc');
             const rulerTxt = document.getElementById('spotRulerText');
 
-            if (market <= sl) {
+            if (sl > 0 && market <= sl) {
                 advBanner.className = 'p-4 sm:px-6 bg-rose-500/15 border-b border-rose-500/30';
                 advTitle.className = 'text-xs font-extrabold text-rose-400 mb-1';
                 advTitle.textContent = '🚨 高危警报：现价已击穿预设止损底线！';
@@ -2082,26 +2542,33 @@
                 rulerTxt.className = 'font-mono text-[11px] font-bold text-rose-400';
                 rulerTxt.textContent = '⚠️ 已跌破止损底线！';
             } else if (market < entry) {
-                const buf = ((market - sl) / market) * 100;
+                const buf = sl > 0 ? ((market - sl) / market) * 100 : 0;
                 advBanner.className = 'p-4 sm:px-6 bg-amber-500/10 border-b border-amber-500/25';
                 advTitle.className = 'text-xs font-extrabold text-amber-400 mb-1';
                 advTitle.textContent = '🛡️ 持仓诊断：正常回调浮亏区间（未破止损底线）';
-                advDesc.textContent = `处于正常回调浮亏区，尚未触及止损线 (${fmtPrice(sl)})。切忌看到账面亏损就提前恐慌割肉在地板上，挂好止损条件单按剧本持有即可。`;
+                advDesc.textContent = `处于正常回调浮亏区，尚未触及止损线 (${sl > 0 ? fmtPrice(sl) : '未设'})。切忌看到账面亏损就提前恐慌割肉在地板上，挂好止损条件单按剧本持有即可。`;
                 rulerTxt.className = 'font-mono text-[11px] text-amber-300';
-                rulerTxt.textContent = `浮亏区，距止损线还有 ${buf.toFixed(2)}% 缓冲`;
+                rulerTxt.textContent = sl > 0 ? `浮亏区，距止损线还有 ${buf.toFixed(2)}% 缓冲` : '浮亏区，当前未设置止损线';
+            } else if (state.spotIsBreakeven) {
+                advBanner.className = 'p-4 sm:px-6 bg-emerald-500/15 border-b border-emerald-500/35';
+                advTitle.className = 'text-xs font-extrabold text-emerald-400 mb-1';
+                advTitle.textContent = '🛡️ 持仓诊断：已保本状态（止损已上移至成本价，打到止损亏 0.00 U）';
+                advDesc.textContent = `当前止损已上移至成本价 ($${fmtPrice(entry)})，即使行情回落打到止损也亏 0.00 U。TP1 ($${fmtPrice(tp1)})、TP2 ($${fmtPrice(tp2)})、TP3 ($${fmtPrice(tp3Ref)}) 已按新的保本止损价重新测算。`;
+                rulerTxt.className = 'font-mono text-[11px] font-bold text-emerald-400';
+                rulerTxt.textContent = '🛡️ 已保本 · 打到止损亏 0.00 U';
             } else if (market >= tp1) {
                 advBanner.className = 'p-4 sm:px-6 bg-emerald-500/15 border-b border-emerald-500/30';
                 advTitle.className = 'text-xs font-extrabold text-emerald-400 mb-1';
                 advTitle.textContent = '🚀 持仓诊断：已达 TP1 第一止盈目标区！';
-                advDesc.textContent = `立即减仓 35% 落袋为安，并将剩余 65% 仓位的止损线上移至保本价 (${fmtPrice(bePrice)})，实现零风险博弈主升浪。`;
+                advDesc.textContent = `立即减仓 35% 落袋为安，并将剩余 65% 仓位的止损线上移至成本价 (${fmtPrice(entry)})，实现零风险博弈主升浪。`;
                 rulerTxt.className = 'font-mono text-[11px] font-bold text-emerald-400';
                 rulerTxt.textContent = '🎉 已突破 TP1 止盈目标！';
             } else {
                 const toTp1 = ((tp1 - market) / market) * 100;
                 advBanner.className = 'p-4 sm:px-6 bg-sky-500/10 border-b border-sky-500/25';
                 advTitle.className = 'text-xs font-extrabold text-sky-400 mb-1';
-                advTitle.textContent = '📈 持仓诊断：安全微利阶段（向 TP1 推进中）';
-                advDesc.textContent = `已脱离成本区浮盈，切忌赚一点小钱提前卖飞。在 ${fmtPrice(tp1)} 挂好 TP1 限价止盈单（卖 35%），成交后将剩余止损移至保本价。`;
+                advTitle.textContent = '📈 持仓诊断：安全浮盈阶段（可一键上移止损到成本价保本）';
+                advDesc.textContent = `已脱离成本区浮盈，可点击下方“把止损上移到成本价”按钮锁住保本底线，并在 ${fmtPrice(tp1)} 挂好 TP1 限价止盈单（卖 35%）。`;
                 rulerTxt.className = 'font-mono text-[11px] text-emerald-400';
                 rulerTxt.textContent = `浮盈区，距 TP1 止盈还差 ${toTp1.toFixed(2)}%`;
             }
@@ -2109,9 +2576,17 @@
             const calcPart = (p, ratio) => ((p - entry) * qty * ratio) - totalFees * ratio;
             const distStr = p => `${((p - market) / market * 100) >= 0 ? '+' : ''}${((p - market) / market * 100).toFixed(2)}%`;
 
-            document.getElementById('spotTblSlPrice').textContent = fmtPrice(sl);
-            document.getElementById('spotTblSlDist').textContent = distStr(sl);
-            document.getElementById('spotTblSlPnl').textContent = `${fmtUSDT(calcPart(sl, 1))} U`;
+            const slRowPnl = state.spotIsBreakeven ? 0 : (sl > 0 ? calcPart(sl, 1) : -invest);
+            document.getElementById('spotTblSlTitle').textContent = state.spotIsBreakeven ? '保本止损 SL (已保本)' : '止损底线 SL (100%)';
+            document.getElementById('spotTblSlPrice').textContent = sl > 0 ? fmtPrice(sl) : '未设止损';
+            document.getElementById('spotTblSlDist').textContent = sl > 0 ? distStr(sl) : '--';
+            document.getElementById('spotTblSlPnl').textContent = state.spotIsBreakeven ? '0.00 U' : `${fmtUSDT(slRowPnl)} U`;
+            document.getElementById('spotTblSlPnl').className = state.spotIsBreakeven
+                ? 'py-3 px-3 font-mono font-extrabold text-emerald-400 text-right'
+                : 'py-3 px-3 font-mono font-bold text-rose-400 text-right';
+            document.getElementById('spotTblSlAction').textContent = state.spotIsBreakeven
+                ? '已上移至成本价，打到止损亏 0.00 U'
+                : '跌破即市价清仓，绝不扛单';
 
             document.getElementById('spotTblTp1Price').textContent = fmtPrice(tp1);
             document.getElementById('spotTblTp1Dist').textContent = distStr(tp1);
@@ -2122,19 +2597,32 @@
             document.getElementById('spotTblTp2Pnl').textContent = `+${fmtUSDT(calcPart(tp2, 0.35))} U`;
 
             document.getElementById('spotTblTp3Price').textContent = fmtPrice(tp3Ref);
+            document.getElementById('spotTblTp3RefLabel').textContent = state.spotIsBreakeven
+                ? '基于新保本止损价与现价下方 2.8% 移动止损'
+                : '现价下方 2.8% 移动止损参考';
 
-            // 改造 2：TP3 标注改为“现价下方 2.8% 移动止损参考”
+            // 同步更新开仓前三行自检第 2、3 行
+            const spotTriggerLoss = state.spotIsBreakeven ? 0 : (sl > 0 ? Math.max((entry - sl) * qty, 0) : invest);
+            const chk2 = document.getElementById('spotCheckLine2');
+            const chk3 = document.getElementById('spotCheckLine3');
+            if (chk2) {
+                chk2.textContent = sl > 0 ? `$${fmtPrice(sl)}${state.spotIsBreakeven ? ' (已保本)' : ''}` : '⚠️ 未填写止损价';
+                chk2.className = sl > 0 ? 'font-mono text-xs text-rose-400' : 'font-mono text-xs text-rose-500 animate-pulse';
+            }
+            if (chk3) {
+                chk3.textContent = state.spotIsBreakeven ? '0.00 U (已保本)' : `-${fmtUSDT(spotTriggerLoss)} U`;
+            }
+
             state.spotPlanText = [
                 `📊 【${sym} 现货持仓与三段式风控计划】`,
                 `• 成本均价：$${fmtPrice(entry)} | 当前市价：$${fmtPrice(market)} | 持仓：${fmtQty(qty)} ${sym}`,
-                `• 选定执行止损 (${state.spotSlMode === 'B' ? '模式B 技术位' : '模式A 风险倒推'})：$${fmtPrice(sl)} (止损距离 -${activeSlDistPct.toFixed(2)}% | 预计 ${fmtUSDT(calcPart(sl, 1))} USDT)`,
+                `• 选定执行止损 (${state.spotIsBreakeven ? '已保本上移至成本价' : (state.spotSlMode === 'B' ? '模式B 技术位' : '模式A 风险倒推')})：$${fmtPrice(sl)} (预计 ${state.spotIsBreakeven ? '0.00' : fmtUSDT(slRowPnl)} USDT)`,
                 `• 以损定仓建议：单笔风险 ${riskPct}% ($${fmtUSDT(maxRiskDollar)}) → 建议仓位 $${fmtUSDT(recInvest)}`,
-                `• TP1 止盈 (35%)：$${fmtPrice(tp1)} (锁定 +${fmtUSDT(calcPart(tp1, 0.35))} U，成交后移止损至 $${fmtPrice(bePrice)} 保本)`,
+                `• TP1 止盈 (35%)：$${fmtPrice(tp1)} (锁定 +${fmtUSDT(calcPart(tp1, 0.35))} U)`,
                 `• TP2 止盈 (35%)：$${fmtPrice(tp2)} (锁定 +${fmtUSDT(calcPart(tp2, 0.35))} U)`,
                 `• TP3 尾仓 (30%)：现价下方 2.8% 移动止损参考 ($${fmtPrice(tp3Ref)})`
             ].join('\n');
 
-            // 改造 3：保存当前币种录入设置
             saveCurrentCoinSpotSettings();
             renderTickerCards();
         }
@@ -2207,9 +2695,22 @@
             const lev = state.futLeverage;
             const account = Math.max(parseFloat(document.getElementById('futAccount').value) || 10000, 10);
             const entry = Math.max(parseFloat(document.getElementById('futEntry').value) || 0, 0);
-            const sl = Math.max(parseFloat(document.getElementById('futSlPrice').value) || 0, 0);
+            const rawSlVal = (document.getElementById('futSlPrice').value || '').trim();
+            const sl = rawSlVal === '' ? 0 : Math.max(parseFloat(rawSlVal) || 0, 0);
             const feePct = Math.max(parseFloat(document.getElementById('futFeeRate').value) || 0, 0) / 100;
             const fundingPct = (parseFloat(document.getElementById('futFundingRate').value) || 0) / 100;
+
+            const futChk2 = document.getElementById('futCheckLine2');
+            const futChk3 = document.getElementById('futCheckLine3');
+            if (sl <= 0) {
+                if (futChk2) {
+                    futChk2.textContent = '⚠️ 未填写止损价';
+                    futChk2.className = 'font-mono text-xs text-rose-500 animate-pulse';
+                }
+                if (futChk3) {
+                    futChk3.textContent = '-- (请先填止损价)';
+                }
+            }
 
             if (entry <= 0 || sl <= 0 || entry === sl) return;
 
@@ -2308,6 +2809,14 @@
             document.getElementById('futTp3Price').textContent = fmtPrice(tp3);
             document.getElementById('futTp3Roe').textContent = `+${calcTpRoe(tp3).toFixed(1)}%`;
             document.getElementById('futTp3Pnl').textContent = `+${fmtUSDT(calcTpNet(tp3, 0.25))} U`;
+
+            if (futChk2) {
+                futChk2.textContent = `$${fmtPrice(sl)}`;
+                futChk2.className = 'font-mono text-xs text-rose-400';
+            }
+            if (futChk3) {
+                futChk3.textContent = `-${fmtUSDT(slTotalLoss)} U`;
+            }
 
             state.futPlanText = [
                 `⚡ 【${sym} 永续合约开仓与风控计划】`,
@@ -2414,7 +2923,9 @@
 
             const initPrice = Math.max(parseFloat(document.getElementById('dcaInitPrice').value) || 0, 0.000001);
             const initInvest = Math.max(parseFloat(document.getElementById('dcaInitInvest').value) || 0, 0);
-            const hardSl = Math.max(parseFloat(document.getElementById('dcaHardSlPrice').value) || 0, 0.000001);
+            const rawHardSl = (document.getElementById('dcaHardSlPrice').value || '').trim();
+            const parsedHardSl = rawHardSl === '' ? 0 : Math.max(parseFloat(rawHardSl) || 0, 0);
+            const hardSl = parsedHardSl > 0 ? parsedHardSl : 0.000001;
 
             const initNotional = initInvest * lev;
             const initQty = initNotional / initPrice;
@@ -2490,6 +3001,16 @@
                 document.getElementById('dcaOutLiqInfo').textContent = `新强平价 $${fmtPrice(liqP)} (亏 ${lossPctOfAccount.toFixed(1)}%)`;
             } else {
                 document.getElementById('dcaOutLiqInfo').textContent = `占账户总本金 ${lossPctOfAccount.toFixed(2)}%`;
+            }
+
+            const dcaChk2 = document.getElementById('dcaCheckLine2');
+            const dcaChk3 = document.getElementById('dcaCheckLine3');
+            if (dcaChk2) {
+                dcaChk2.textContent = parsedHardSl > 0 ? `$${fmtPrice(parsedHardSl)}` : '⚠️ 未填写硬止损价';
+                dcaChk2.className = parsedHardSl > 0 ? 'font-mono text-xs text-rose-400' : 'font-mono text-xs text-rose-500 animate-pulse';
+            }
+            if (dcaChk3) {
+                dcaChk3.textContent = `-${fmtUSDT(finalMaxLoss)} U`;
             }
 
             // 风控红线校验
@@ -2722,6 +3243,12 @@
                 document.getElementById('optOutLossSub').textContent = isCall ? '持有现货备兑则无爆仓风险' : '极端跌穿行权价需接货';
             }
 
+            const optMaxRiskCalc = isBuyer ? totalPremUsdt : (isCall ? S * 0.3 * contracts : Math.max(K - premUsdtPerContract, 0) * contracts);
+            const optChk3 = document.getElementById('optCheckLine3');
+            if (optChk3) {
+                optChk3.textContent = `-${fmtUSDT(optMaxRiskCalc)} U`;
+            }
+
             const calcPayoffAt = (expiryPrice) => {
                 const intrinsic = isCall ? Math.max(expiryPrice - K, 0) : Math.max(K - expiryPrice, 0);
                 const unitPnl = isBuyer ? (intrinsic - premUsdtPerContract) : (premUsdtPerContract - intrinsic);
@@ -2847,34 +3374,98 @@
         }
 
         // =========================================================================
-        // 8. 底部全局多策略持仓与风险敞口账本操作
+        // 8. 底部全局多策略持仓与风险敞口账本操作（含提示词 2 三行检查 & 提示词 3 可承受亏损/未设止损排前）
         // =========================================================================
-        function addSpotToLedger() {
+        function getDefaultSingleTradeBudget() {
+            const account = Math.max(parseFloat(document.getElementById('globalAccountBalance').value) || 10000, 100);
+            const singleRiskPct = Math.max(parseFloat(document.getElementById('spotRiskPct').value) || 1, 0.1);
+            return Number((account * (singleRiskPct / 100)).toFixed(2));
+        }
+
+        function validatePreTradeThreeLines(reasonInputId, slPriceVal, errBannerId) {
+            const reasonEl = document.getElementById(reasonInputId);
+            const errEl = document.getElementById(errBannerId);
+            const reason = reasonEl ? reasonEl.value.trim() : '';
+            const missing = [];
+
+            if (!reason) {
+                missing.push('第 1 行【为什么买／为什么开（开仓理由）】未填写');
+            }
+            if (!isFinite(slPriceVal) || slPriceVal <= 0) {
+                missing.push('第 2 行【跌破哪个价算错（止损价）】未填写');
+            }
+
+            if (missing.length > 0) {
+                const msg = `⛔ 开仓前三行自检未通过，缺少：${missing.join('；')}！请补齐后再加入账本。`;
+                if (errEl) {
+                    errEl.textContent = msg;
+                    errEl.classList.remove('hidden');
+                }
+                if (!reason && reasonEl) reasonEl.focus();
+                showToast(msg, 'warn');
+                return null;
+            }
+
+            if (errEl) {
+                errEl.textContent = '';
+                errEl.classList.add('hidden');
+            }
+            return reason;
+        }
+
+        function addSpotToLedger(forceNoSl = false) {
             const sym = state.selectedCoin;
             const entry = parseFloat(document.getElementById('spotEntry').value) || 0;
             const invest = parseFloat(document.getElementById('spotInvest').value) || 0;
             const qty = parseFloat(document.getElementById('spotQty').value) || 0;
-            const sl = parseFloat(document.getElementById('spotSlPrice').value) || 0;
+            const rawSl = (document.getElementById('spotSlPrice').value || '').trim();
+            const sl = forceNoSl ? 0 : (rawSl === '' ? 0 : (parseFloat(rawSl) || 0));
             if (entry <= 0 || qty <= 0) return;
 
-            const modeLabel = state.spotSlMode === 'B' ? '模式B技术止损' : '模式A风险倒推';
-            const maxRisk = Math.max((entry - sl) * qty, 0);
+            let reason = '';
+            if (!forceNoSl) {
+                const checkedReason = validatePreTradeThreeLines('spotPreReason', sl, 'spotPreCheckError');
+                if (checkedReason === null) return;
+                reason = checkedReason;
+            } else {
+                const reasonEl = document.getElementById('spotPreReason');
+                reason = (reasonEl && reasonEl.value.trim()) ? reasonEl.value.trim() : '裸奔计划（未设止损）';
+            }
+
+            const hasSl = sl > 0;
+            const modeLabel = !hasSl
+                ? '未设止损'
+                : (state.spotIsBreakeven ? '已保本止损' : (state.spotSlMode === 'B' ? '模式B技术止损' : '模式A风险倒推'));
+            const maxRisk = !hasSl ? invest : (state.spotIsBreakeven ? 0 : Math.max((entry - sl) * qty, 0));
+            const tolerableLoss = getDefaultSingleTradeBudget();
+
             state.portfolio.push({
                 id: Date.now(),
                 type: 'spot',
                 symbol: sym,
                 label: state.spotPreTradeMode ? '现货计划' : '现货持仓',
                 sizeText: `${fmtQty(qty)} ${sym}`,
-                paramText: `成本 $${fmtPrice(entry)} | ${modeLabel} $${fmtPrice(sl)}`,
+                paramText: hasSl ? `成本 $${fmtPrice(entry)} | ${modeLabel} $${fmtPrice(sl)}` : `成本 $${fmtPrice(entry)} | 未设止损`,
+                reason,
                 margin: invest,
                 maxRisk,
+                tolerableLoss,
                 entryPrice: entry,
-                slPrice: sl,
+                slPrice: hasSl ? sl : 0,
+                hasStopLoss: hasSl,
                 slMode: state.spotSlMode,
                 qty
             });
             renderPortfolioLedger();
-            showToast(`已按选定的【${modeLabel} $${fmtPrice(sl)}】将 ${sym} 纳入全局风险账本`);
+            showToast(hasSl
+                ? `已按【${modeLabel} $${fmtPrice(sl)}】将 ${sym} 纳入全局风险账本（最多亏 -${fmtUSDT(maxRisk)} U）`
+                : `已将 ${sym}（未设止损）加入全局风险账本，已置顶红字警示！`,
+                hasSl ? 'success' : 'warn'
+            );
+        }
+
+        function addQuickNoSlPlanToLedger() {
+            addSpotToLedger(true);
         }
 
         function addFuturesToLedger() {
@@ -2882,13 +3473,20 @@
             const isLong = state.futDirection === 'long';
             const lev = state.futLeverage;
             const entry = parseFloat(document.getElementById('futEntry').value) || 0;
-            const sl = parseFloat(document.getElementById('futSlPrice').value) || 0;
+            const rawSl = (document.getElementById('futSlPrice').value || '').trim();
+            const sl = rawSl === '' ? 0 : (parseFloat(rawSl) || 0);
+
+            const checkedReason = validatePreTradeThreeLines('futPreReason', sl, 'futPreCheckError');
+            if (checkedReason === null) return;
+
             const margin = parseFloat(document.getElementById('futOutMargin').textContent.replace(/,/g, '')) || 0;
             const notional = parseFloat(document.getElementById('futOutNotional').textContent.replace(/,/g, '')) || 0;
-            const qty = notional / entry;
+            const qty = entry > 0 ? (notional / entry) : 0;
             if (entry <= 0 || qty <= 0) return;
 
             const maxRisk = Math.abs(entry - sl) * qty + notional * 0.001;
+            const tolerableLoss = getDefaultSingleTradeBudget();
+
             state.portfolio.push({
                 id: Date.now(),
                 type: 'futures',
@@ -2896,15 +3494,19 @@
                 label: `${lev}x 合约${isLong ? '做多' : '做空'}`,
                 sizeText: `${fmtQty(qty)} ${sym}`,
                 paramText: `开仓 $${fmtPrice(entry)} | 止损 $${fmtPrice(sl)}`,
+                reason: checkedReason,
                 margin,
                 maxRisk,
+                tolerableLoss,
                 entryPrice: entry,
+                slPrice: sl,
+                hasStopLoss: sl > 0,
                 qty,
                 notional,
                 direction: state.futDirection
             });
             renderPortfolioLedger();
-            showToast(`已将 ${sym} 永续合约纳入全局风险敞口监控`);
+            showToast(`已将 ${sym} 永续合约纳入全局风险敞口监控（最多亏 -${fmtUSDT(maxRisk)} U）`);
         }
 
         function addDcaToLedger() {
@@ -2912,7 +3514,11 @@
             const isFut = state.dcaTradeMode === 'futures';
             const lev = isFut ? Math.max(parseInt(document.getElementById('dcaLeverage').value, 10) || 1, 1) : 1;
             const isLong = !isFut || document.getElementById('dcaDirection').value === 'long';
-            const hardSl = parseFloat(document.getElementById('dcaHardSlPrice').value) || 0;
+            const rawHardSl = (document.getElementById('dcaHardSlPrice').value || '').trim();
+            const hardSl = rawHardSl === '' ? 0 : (parseFloat(rawHardSl) || 0);
+
+            const checkedReason = validatePreTradeThreeLines('dcaPreReason', hardSl, 'dcaPreCheckError');
+            if (checkedReason === null) return;
 
             const newAvg = parseFloat(document.getElementById('dcaOutNewAvg').textContent.replace(/,/g, '')) || 0;
             const totalInvest = parseFloat(document.getElementById('dcaOutTotalInvest').textContent.replace(/,/g, '')) || 0;
@@ -2922,6 +3528,7 @@
             const notional = totalInvest * lev;
             const diff = isLong ? Math.max(newAvg - hardSl, 0) : Math.max(hardSl - newAvg, 0);
             const maxRisk = diff * totalQty + notional * 0.001;
+            const tolerableLoss = getDefaultSingleTradeBudget();
 
             state.portfolio.push({
                 id: Date.now(),
@@ -2930,15 +3537,19 @@
                 label: isFut ? `${lev}x 补仓组合` : '分批补仓组合',
                 sizeText: `${fmtQty(totalQty)} ${sym}`,
                 paramText: `摊平均价 $${fmtPrice(newAvg)} | 硬止损 $${fmtPrice(hardSl)}`,
+                reason: checkedReason,
                 margin: totalInvest,
                 maxRisk,
+                tolerableLoss,
                 entryPrice: newAvg,
+                slPrice: hardSl,
+                hasStopLoss: hardSl > 0,
                 qty: totalQty,
                 notional,
                 direction: isLong ? 'long' : 'short'
             });
             renderPortfolioLedger();
-            showToast(`已将 ${sym} 补仓摊平组合纳入全局风险账本`);
+            showToast(`已将 ${sym} 补仓摊平组合纳入全局风险账本（最多亏 -${fmtUSDT(maxRisk)} U）`);
         }
 
         function addOptionToLedger() {
@@ -2947,6 +3558,12 @@
             const K = parseFloat(document.getElementById('optStrikePrice').value) || 72000;
             const rawPrem = parseFloat(document.getElementById('optPremium').value) || 0;
             const contracts = parseFloat(document.getElementById('optContracts').value) || 0.2;
+            const rawSl = (document.getElementById('optPreSlPrice').value || '').trim();
+            const sl = rawSl === '' ? 0 : (parseFloat(rawSl) || 0);
+
+            const checkedReason = validatePreTradeThreeLines('optPreReason', sl, 'optPreCheckError');
+            if (checkedReason === null) return;
+
             const premUsdt = state.optQuoteUnit === 'usdt' ? rawPrem : rawPrem * S;
             const totalPrem = premUsdt * contracts;
             const isCall = state.optStrategy.includes('call');
@@ -2954,6 +3571,7 @@
 
             const margin = isBuyer ? totalPrem : (0.15 * S + premUsdt) * contracts;
             const maxRisk = isBuyer ? totalPrem : (isCall ? S * 0.3 * contracts : Math.max(K - premUsdt, 0) * contracts);
+            const tolerableLoss = getDefaultSingleTradeBudget();
 
             state.portfolio.push({
                 id: Date.now(),
@@ -2961,9 +3579,13 @@
                 symbol: sym,
                 label: `${isBuyer ? '买' : '卖'}${isCall ? '看涨 Call' : '看跌 Put'}`,
                 sizeText: `${contracts} 张`,
-                paramText: `行权 $${fmtPrice(K)} | 权利金 $${fmtPrice(premUsdt)}`,
+                paramText: `行权 $${fmtPrice(K)} | 权利金 $${fmtPrice(premUsdt)} | 止损 $${fmtPrice(sl)}`,
+                reason: checkedReason,
                 margin,
                 maxRisk,
+                tolerableLoss,
+                slPrice: sl,
+                hasStopLoss: sl > 0,
                 strike: K,
                 premUsdt,
                 contracts,
@@ -2971,7 +3593,16 @@
                 isBuyer
             });
             renderPortfolioLedger();
-            showToast(`已将 ${sym} 期权策略纳入全局风险敞口监控`);
+            showToast(`已将 ${sym} 期权策略纳入全局风险敞口监控（最多亏 -${fmtUSDT(maxRisk)} U）`);
+        }
+
+        function updateItemTolerableLoss(id, rawVal) {
+            const item = state.portfolio.find(i => i.id === id);
+            if (!item) return;
+            const val = Math.max(parseFloat(rawVal) || 0, 0);
+            item.tolerableLoss = val;
+            saveToStorage();
+            renderPortfolioLedger();
         }
 
         function removeFromPortfolio(id) {
@@ -3146,12 +3777,34 @@
             fmtAvgStat(addItems, 'settledAvgAdd');
         }
 
+        function isItemMissingStopLoss(item) {
+            if (item.hasStopLoss === false) return true;
+            if (typeof item.slPrice === 'number' && item.slPrice <= 0) return true;
+            if (item.paramText && item.paramText.includes('未设止损')) return true;
+            return false;
+        }
+
         function renderPortfolioLedger() {
             const countBadge = document.getElementById('ledgerCountBadge');
             const emptyState = document.getElementById('ledgerEmptyState');
             const tableWrap = document.getElementById('ledgerTableWrap');
             const tbody = document.getElementById('ledgerTableBody');
             const btnClear = document.getElementById('btnClearLedger');
+
+            const defaultBudget = getDefaultSingleTradeBudget();
+            state.portfolio.forEach(item => {
+                if (typeof item.tolerableLoss !== 'number' || isNaN(item.tolerableLoss)) {
+                    item.tolerableLoss = defaultBudget;
+                }
+            });
+
+            // 提示词 3：没设止损的记录自动排在账本最前面
+            state.portfolio.sort((a, b) => {
+                const aNoSl = isItemMissingStopLoss(a) ? 1 : 0;
+                const bNoSl = isItemMissingStopLoss(b) ? 1 : 0;
+                if (aNoSl !== bNoSl) return bNoSl - aNoSl;
+                return 0;
+            });
 
             countBadge.textContent = `${state.portfolio.length} 笔仓位`;
             updateGlobalFirewall();
@@ -3190,17 +3843,60 @@
                     options: 'bg-indigo-500/15 text-indigo-400 border-indigo-500/30'
                 };
                 const isSettling = state.settlingItemId === item.id;
+                const noSl = isItemMissingStopLoss(item);
+                const overTolerable = (item.maxRisk || 0) > (item.tolerableLoss || 0);
+
+                const rowClass = (overTolerable || noSl)
+                    ? 'bg-rose-500/15 border-l-4 border-l-rose-500 hover:bg-rose-500/20 transition-colors'
+                    : 'hover:bg-terminal-cardHover/40 transition-colors';
+
+                const noSlBadgeHtml = noSl
+                    ? `<span class="ml-1.5 inline-flex items-center px-2 py-0.5 rounded text-[11px] font-extrabold bg-rose-500 text-white shadow-sm animate-pulse">🚨 未设止损</span>`
+                    : '';
+
+                const overTolerableBadgeHtml = overTolerable
+                    ? `<div class="mt-1 inline-flex items-center gap-1 px-2 py-0.5 rounded bg-rose-500/25 border border-rose-500 text-[11px] font-extrabold text-rose-300">⚠️ 超过可承受亏损 (超额 +${fmtUSDT(item.maxRisk - item.tolerableLoss)} U)</div>`
+                    : `<div class="mt-1 text-[10px] font-mono text-emerald-400/80">✓ 在可承受亏损范围内</div>`;
+
+                const reasonHtml = item.reason
+                    ? `<div class="mt-1 text-[11px] text-amber-300/90 font-sans">📝 开仓理由：<span class="text-slate-200 font-semibold">${item.reason}</span></div>`
+                    : '';
+
+                const paramDisplayHtml = noSl
+                    ? `<span class="text-rose-400 font-extrabold">${item.paramText} (未设止损)</span>`
+                    : `<span>${item.paramText}</span>`;
 
                 const mainRow = `
-                    <tr class="hover:bg-terminal-cardHover/40">
+                    <tr class="${rowClass}">
                         <td class="py-3 px-4 sm:px-6 font-bold text-white">
-                            ${item.symbol} <span class="ml-1 text-[11px] font-semibold px-2 py-0.5 rounded border ${tagColors[item.type]}">${item.label}</span>
+                            <div class="flex flex-wrap items-center gap-1">
+                                <span>${item.symbol}</span>
+                                <span class="text-[11px] font-semibold px-2 py-0.5 rounded border ${tagColors[item.type]}">${item.label}</span>
+                                ${noSlBadgeHtml}
+                            </div>
                         </td>
                         <td class="py-3 px-3 font-mono text-slate-300">${item.sizeText}</td>
-                        <td class="py-3 px-3 font-mono text-xs text-slate-400">${item.paramText}</td>
+                        <td class="py-3 px-3 font-mono text-xs text-slate-400">
+                            ${paramDisplayHtml}
+                            ${reasonHtml}
+                        </td>
                         <td class="py-3 px-3 font-mono text-white">$${fmtPrice(liveP)}</td>
                         <td class="py-3 px-3 font-mono text-slate-200">${fmtUSDT(item.margin)} U</td>
-                        <td class="py-3 px-3 font-mono font-semibold text-amber-400">${fmtUSDT(item.maxRisk)} U</td>
+                        <td class="py-3 px-3 font-mono">
+                            <div class="font-extrabold ${overTolerable || noSl ? 'text-rose-400' : 'text-amber-400'}">
+                                最多亏 -${fmtUSDT(item.maxRisk)} U
+                            </div>
+                            ${overTolerableBadgeHtml}
+                        </td>
+                        <td class="py-3 px-3 font-mono">
+                            <div class="flex items-center gap-1">
+                                <input type="number" value="${Number((item.tolerableLoss || 0).toFixed(2))}" step="10" min="0"
+                                    onchange="updateItemTolerableLoss(${item.id}, this.value)"
+                                    class="w-24 bg-terminal-input border ${overTolerable ? 'border-rose-500 text-rose-300' : 'border-terminal-border text-white'} rounded-lg px-2 py-1 font-mono text-xs font-bold focus:outline-none focus:border-amber-400">
+                                <span class="text-[11px] text-slate-400">U</span>
+                            </div>
+                            <div class="text-[10px] text-slate-500 mt-0.5">默认=单笔风险预算</div>
+                        </td>
                         <td class="py-3 px-3 font-mono font-bold ${clr} text-right">${isPos ? '+' : ''}${fmtUSDT(pnl)} U</td>
                         <td class="py-3 px-4 sm:px-6 text-right space-x-2 whitespace-nowrap">
                             <button onclick="openSettleForm(${item.id})" class="text-xs font-bold px-2.5 py-1 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border border-amber-500/40 transition-colors">
@@ -3215,7 +3911,7 @@
 
                 const settleRow = `
                     <tr class="bg-amber-500/[0.06] border-b border-amber-500/30">
-                        <td colspan="8" class="p-4 sm:px-6">
+                        <td colspan="9" class="p-4 sm:px-6">
                             <div class="flex flex-wrap items-center justify-between gap-4">
                                 <div class="flex flex-wrap items-center gap-3">
                                     <span class="text-xs font-bold text-amber-400">平仓结账复盘 (${item.symbol})：</span>
@@ -3317,6 +4013,8 @@
             calculateDca();
             calculateOptions();
             renderPortfolioLedger();
+            // 提示词 6：每次打开页面自动拉取一次实时行情（Gate.io 优先，失败回退 CoinGecko）
+            refreshMarketPrices(true);
         };
     </script>
 </body>
