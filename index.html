@@ -374,9 +374,9 @@
 
                     <!-- 新手 3 秒看懂提示条 -->
                     <div class="p-2.5 rounded-xl bg-slate-900/90 border border-slate-700/80 text-[11px] text-slate-300 leading-relaxed space-y-1">
-                        <div class="font-bold text-amber-300">💡 新手 3 秒看懂这两种止损的区别：</div>
-                        <div>• <strong class="text-amber-400">方案 A（按钱找价）</strong>：你先定好<strong>“这单最多能接受亏多少 U”</strong> ➔ 电脑自动算出<strong>“跌到什么价必须卖”</strong>。</div>
-                        <div>• <strong class="text-sky-400">方案 B（按价算钱）</strong>：你看 K 线填一个<strong>“跌破就跑的支撑价”</strong> ➔ 电脑自动帮你算<strong>“会亏多少 U、你亏不亏得起”</strong>。</div>
+                        <div class="font-bold text-amber-300">💡 为什么有两个亏损数字？一秒看懂：</div>
+                        <div>• <strong class="text-amber-400">方案 A（填亏损金额 ➔ 推止损价）</strong>：你直接填<strong>“最多可承受亏多少 U”</strong>，系统立刻反推出<strong>“对应的止损价”</strong>（此时可承受亏损 = 最多亏）。</div>
+                        <div>• <strong class="text-sky-400">方案 B（填技术止损价 ➔ 算实际亏多少）</strong>：你按 K 线填一个<strong>“破位止损价”</strong>，系统算出<strong>“到价实际亏多少 U”</strong>，再拿去和你的可承受亏损对比超没超标。</div>
                     </div>
 
                     <!-- 止损距离 > 8% 标红警报（改造 5） -->
@@ -387,43 +387,52 @@
 
                     <!-- 并排双模式卡片 -->
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                        <!-- 模式 A：风险倒推模式（按最多亏多少钱 ➔ 算止损价） -->
+                        <!-- 模式 A：风险倒推模式（直接填可承受亏损金额 ➔ 推出对应止损价） -->
                         <div id="spotModeACard" onclick="setSpotSlMode('A')" class="cursor-pointer rounded-xl p-3 border-2 border-amber-500 bg-amber-500/[0.07] transition-all space-y-2">
                             <div class="flex items-center justify-between gap-1">
                                 <div>
-                                    <div class="text-xs font-extrabold text-amber-400">A 按“最多亏多少钱”算价</div>
-                                    <div class="text-[10px] text-slate-400">（专业名：风险倒推模式）</div>
+                                    <div class="text-xs font-extrabold text-amber-400">A 按“可承受亏损金额”推止损</div>
+                                    <div class="text-[10px] text-slate-400">（填亏多少 U ➔ 自动算出止损价）</div>
                                 </div>
                                 <span id="spotModeACheck" class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-amber-500 text-slate-950 font-extrabold shrink-0">✓ 正在用</span>
                             </div>
 
-                            <!-- 动态人话解释 -->
-                            <div id="spotModeAPlainSummary" class="p-2 rounded-lg bg-amber-500/10 border border-amber-500/25 text-[11px] text-amber-200 leading-snug font-medium">
-                                👉 意思是：为了控制最多只亏 $200，跌到 $63,900.00 就必须卖出！
+                            <!-- 直接输入亏损金额 (U) 反推止损价 -->
+                            <div class="pt-0.5" onclick="event.stopPropagation()">
+                                <label class="block text-[11px] text-amber-300 font-semibold mb-1">✏️ 填入这单最多可承受亏损 (USDT)：</label>
+                                <div class="relative">
+                                    <input type="number" id="spotModeALossInput" value="200" min="1" step="10" oninput="onSpotModeALossDollarInput(this.value)" class="w-full bg-terminal-input border-2 border-amber-500/60 rounded-lg px-2.5 py-1.5 font-mono text-xs font-bold text-amber-300 focus:outline-none focus:border-amber-400">
+                                    <span class="absolute right-2.5 top-1/2 -translate-y-1/2 text-[10px] font-mono text-slate-400">USDT</span>
+                                </div>
+                            </div>
+
+                            <!-- 亏损金额 ➔ 对应止损价 一对一醒目对照框 -->
+                            <div id="spotModeAPlainSummary" class="p-2 rounded-lg bg-amber-500/10 border border-amber-500/30 text-[11px] text-amber-200 leading-snug font-medium">
+                                👉 亏 <strong>-200.00 U</strong> ➔ 对应止损价 <strong>$63,900.00</strong>
                             </div>
 
                             <div class="pt-0.5 space-y-1.5 text-xs font-mono">
                                 <div class="flex justify-between items-baseline">
-                                    <span class="text-slate-400 font-sans text-[11px]">跌到哪必须卖(止损价):</span>
+                                    <span class="text-slate-400 font-sans text-[11px]">推算对应止损价:</span>
                                     <strong id="spotModeASlPrice" class="text-sm text-rose-400 font-extrabold">$63,900.00</strong>
                                 </div>
                                 <div class="flex justify-between">
-                                    <span class="text-slate-400 font-sans text-[11px]">比成本跌了多少(距离%):</span>
+                                    <span class="text-slate-400 font-sans text-[11px]">距成本跌幅(距离%):</span>
                                     <span id="spotModeADistPct" class="text-slate-200 font-bold">-10.00%</span>
                                 </div>
                                 <div class="flex justify-between">
-                                    <span class="text-slate-400 font-sans text-[11px]">到价会亏多少(亏损额):</span>
+                                    <span class="text-slate-400 font-sans text-[11px]">到价触发亏损额:</span>
                                     <span id="spotModeALoss" class="text-rose-400 font-bold">-200.00 U</span>
                                 </div>
                                 <div class="flex justify-between items-center pt-0.5 border-t border-terminal-border/50">
-                                    <span class="text-slate-400 font-sans text-[11px]">风险体检:</span>
-                                    <span id="spotModeABudgetStatus" class="text-[11px] text-emerald-400 font-bold">✓ 亏得起 (未超预算)</span>
+                                    <span class="text-slate-400 font-sans text-[11px]">预算体检:</span>
+                                    <span id="spotModeABudgetStatus" class="text-[11px] text-emerald-400 font-bold">✓ 亏损额=可承受预算</span>
                                 </div>
                             </div>
                             <!-- 原滑杆保留，作为模式 A 的快捷输入 -->
                             <div class="pt-2 border-t border-terminal-border/70 space-y-1.5" onclick="event.stopPropagation()">
                                 <div class="flex items-center justify-between">
-                                    <span class="text-[10px] text-slate-300">想按“跌百分之几”止损？拖滑杆:</span>
+                                    <span class="text-[10px] text-slate-300">或按止损距离%反推仓位:</span>
                                     <div class="flex items-center gap-1">
                                         <input type="number" id="spotSlPct" value="5" min="0.2" max="80" step="0.5" oninput="syncSpotSlPct(this.value)" class="w-14 text-right font-mono text-[11px] font-bold bg-terminal-card border border-rose-500/40 rounded px-1.5 py-0.5 text-rose-400 focus:outline-none">
                                         <span class="text-[10px] font-mono text-slate-400">%</span>
@@ -437,20 +446,23 @@
                         <div id="spotModeBCard" onclick="setSpotSlMode('B')" class="cursor-pointer rounded-xl p-3 border border-terminal-border bg-terminal-card/70 hover:border-slate-600 transition-all space-y-2">
                             <div class="flex items-center justify-between gap-1">
                                 <div>
-                                    <div class="text-xs font-extrabold text-sky-400">B 按“K线支撑位”算亏多少</div>
-                                    <div class="text-[10px] text-slate-400">（专业名：技术位模式）</div>
+                                    <div class="text-xs font-extrabold text-sky-400">B 按“技术止损价”算亏多少</div>
+                                    <div class="text-[10px] text-slate-400">（填止损价 ➔ 自动算到价亏多少 U）</div>
                                 </div>
                                 <span id="spotModeBCheck" class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-slate-800 text-slate-400 shrink-0">点击选用</span>
                             </div>
 
                             <div class="pt-0.5" onclick="event.stopPropagation()">
                                 <label class="block text-[11px] text-sky-300 font-semibold mb-1">✏️ 填入你看好的破位止损价 (USDT)：</label>
-                                <input type="number" id="spotTechSlPrice" value="67450" min="0.000001" step="any" oninput="onSpotTechSlInput()" class="w-full bg-terminal-input border-2 border-sky-500/60 rounded-lg px-2.5 py-1.5 font-mono text-xs font-bold text-sky-300 focus:outline-none focus:border-sky-400">
+                                <div class="relative">
+                                    <input type="number" id="spotTechSlPrice" value="67450" min="0.000001" step="any" oninput="onSpotTechSlInput()" class="w-full bg-terminal-input border-2 border-sky-500/60 rounded-lg px-2.5 py-1.5 font-mono text-xs font-bold text-sky-300 focus:outline-none focus:border-sky-400">
+                                    <span class="absolute right-2.5 top-1/2 -translate-y-1/2 text-[10px] font-mono text-slate-400">USDT</span>
+                                </div>
                             </div>
 
-                            <!-- 动态人话解释 -->
+                            <!-- 止损价 ➔ 对应亏损金额 一对一醒目对照框 -->
                             <div id="spotModeBPlainSummary" class="p-2 rounded-lg bg-sky-500/10 border border-sky-500/25 text-[11px] text-sky-200 leading-snug font-medium">
-                                👉 意思是：如果跌破你填的 $67,450.00，你会亏 $100.00，在预算内，亏得起！
+                                👉 止损价 <strong>$67,450.00</strong> ➔ 到价实亏 <strong>-100.00 U</strong>
                             </div>
 
                             <div class="pt-0.5 space-y-1.5 text-xs font-mono">
@@ -459,16 +471,16 @@
                                     <strong id="spotModeBSlPrice" class="text-sm text-rose-400 font-extrabold">$67,450.00</strong>
                                 </div>
                                 <div class="flex justify-between">
-                                    <span class="text-slate-400 font-sans text-[11px]">比成本跌了多少(距离%):</span>
+                                    <span class="text-slate-400 font-sans text-[11px]">距成本跌幅(距离%):</span>
                                     <span id="spotModeBDistPct" class="text-slate-200 font-bold">-5.00%</span>
                                 </div>
                                 <div class="flex justify-between">
-                                    <span class="text-slate-400 font-sans text-[11px]">跌破会亏多少(亏损额):</span>
+                                    <span class="text-slate-400 font-sans text-[11px]">到价触发实亏:</span>
                                     <span id="spotModeBLoss" class="text-rose-400 font-bold">-100.00 U (1.00%)</span>
                                 </div>
                                 <div class="flex justify-between items-center pt-0.5 border-t border-terminal-border/50">
-                                    <span class="text-slate-400 font-sans text-[11px]">风险体检:</span>
-                                    <span id="spotModeBBudgetStatus" class="text-[11px] text-emerald-400 font-bold">✓ 亏得起 (未超预算)</span>
+                                    <span class="text-slate-400 font-sans text-[11px]">对比可承受预算:</span>
+                                    <span id="spotModeBBudgetStatus" class="text-[11px] text-emerald-400 font-bold">✓ 未超可承受亏损</span>
                                 </div>
                             </div>
                         </div>
@@ -485,42 +497,6 @@
                             <span class="text-[11px] font-mono text-slate-500">USDT</span>
                         </div>
                     </div>
-                </div>
-
-                <!-- 提示词 2：现货开仓前三行必填检查 -->
-                <div id="spotPreCheckBox" class="p-3.5 rounded-xl bg-terminal-input border border-sky-500/30 space-y-2.5">
-                    <div class="flex items-center justify-between">
-                        <span class="text-xs font-bold text-sky-400">📋 开仓前三行自检（写不出来不让进账本）</span>
-                        <span class="text-[10px] font-mono text-slate-400">缺一不可</span>
-                    </div>
-                    <div class="space-y-2 text-xs">
-                        <div>
-                            <label class="block text-[11px] text-slate-300 mb-1">1. 为什么买／为什么开 <span class="text-rose-400">*必填</span></label>
-                            <input type="text" id="spotTradeReason" placeholder="例如：回踩日线支撑位缩量止跌，博弈前高突破" oninput="clearPreCheckAlert('spot')" class="w-full bg-terminal-card border border-terminal-border rounded-lg px-2.5 py-1.5 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-sky-400">
-                        </div>
-                        <div class="flex items-center justify-between bg-terminal-card/70 px-2.5 py-1.5 rounded-lg border border-terminal-border/70">
-                            <span class="text-[11px] text-slate-300">2. 跌破哪个价算错 (止损价)：</span>
-                            <strong id="spotCheckLine2" class="font-mono text-xs text-rose-400">$67,450.00</strong>
-                        </div>
-                        <div class="flex items-center justify-between bg-terminal-card/70 px-2.5 py-1.5 rounded-lg border border-terminal-border/70">
-                            <span class="text-[11px] text-slate-300">3. 这一单最多亏多少 (触发亏损额)：</span>
-                            <strong id="spotCheckLine3" class="font-mono text-xs text-amber-400">-100.00 U</strong>
-                        </div>
-                    </div>
-                    <div id="spotPreCheckAlert" class="hidden p-2.5 rounded-lg bg-rose-500/20 border border-rose-500 text-rose-300 text-xs font-bold space-y-1.5"></div>
-                </div>
-
-                <div class="pt-3 border-t border-terminal-border/80 space-y-2">
-                    <div class="flex items-center justify-between gap-2">
-                        <label class="inline-flex items-center gap-2 cursor-pointer select-none">
-                            <input type="checkbox" id="spotIncludeFee" checked onchange="calculateSpot()" class="w-4 h-4 rounded accent-amber-500">
-                            <span class="text-xs text-slate-300">计入双边手续费 (0.1%×2)</span>
-                        </label>
-                        <button type="button" id="btnAddSpotLedger" onclick="addSpotToLedger()" class="text-xs font-semibold bg-sky-500/15 hover:bg-sky-500/25 text-sky-300 border border-sky-500/40 px-3 py-2 rounded-xl transition-all active:scale-95">
-                            + 加入全局风险账本
-                        </button>
-                    </div>
-                    <div id="spotFirewallLockReason" class="hidden text-[11px] font-mono text-rose-400 bg-rose-500/10 border border-rose-500/30 rounded-lg px-2.5 py-1.5 text-right"></div>
                 </div>
             </div>
 
@@ -688,6 +664,78 @@
                                 </tr>
                             </tbody>
                         </table>
+                    </div>
+                </div>
+
+                <!-- 右下角黄金平衡区：左半卡【亏损金额 ⇄ 对应止损价 阶梯速查表】 + 右半卡【开仓前三行自检 & 加入风险账本】 -->
+                <div class="grid grid-cols-1 md:grid-cols-12 gap-4 items-stretch">
+                    <!-- 左半卡：亏多少金额 ⇄ 对应止损价 一览表 -->
+                    <div class="md:col-span-6 bg-terminal-card border border-terminal-border rounded-2xl p-4 shadow-xl flex flex-col justify-between space-y-3">
+                        <div class="flex items-center justify-between border-b border-terminal-border/80 pb-2.5">
+                            <div>
+                                <div class="text-xs font-bold text-amber-400">💡 亏损金额 ⇄ 对应止损价 速查表</div>
+                                <div class="text-[10px] text-slate-400">按当前持仓量反推：点任意一档直接套用该止损价</div>
+                            </div>
+                            <span class="text-[10px] font-mono px-2 py-0.5 rounded bg-amber-500/15 text-amber-300 border border-amber-500/30">点击即用</span>
+                        </div>
+
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-left border-collapse text-xs font-mono">
+                                <thead>
+                                    <tr class="text-[10px] text-slate-400 border-b border-terminal-border/70 font-sans">
+                                        <th class="py-1.5 px-2">可承受亏损额</th>
+                                        <th class="py-1.5 px-2">推算止损价</th>
+                                        <th class="py-1.5 px-2">止损距离</th>
+                                        <th class="py-1.5 px-2 text-right">套用</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="spotLossLadderBody" class="divide-y divide-terminal-border/40">
+                                    <!-- JS 动态生成 4 档 亏损金额 ⇄ 对应止损价 -->
+                                </tbody>
+                            </table>
+                        </div>
+
+                        <div class="text-[11px] text-slate-400 bg-terminal-input/70 rounded-lg px-2.5 py-1.5 border border-terminal-border/60">
+                            公式：<span class="font-mono text-slate-300">对应止损价 = 成本均价 − (可承受亏损额 ÷ 持仓数量)</span>
+                        </div>
+                    </div>
+
+                    <!-- 右半卡：提示词 2 现货开仓前三行必填检查 + 加入全局风险账本 -->
+                    <div class="md:col-span-6 bg-terminal-card border border-sky-500/35 rounded-2xl p-4 shadow-xl flex flex-col justify-between space-y-3">
+                        <div id="spotPreCheckBox" class="space-y-2.5">
+                            <div class="flex items-center justify-between border-b border-terminal-border/80 pb-2">
+                                <span class="text-xs font-bold text-sky-400">📋 开仓前三行自检（写不出来不让进账本）</span>
+                                <span class="text-[10px] font-mono text-slate-400">缺一不可</span>
+                            </div>
+                            <div class="space-y-2 text-xs">
+                                <div>
+                                    <label class="block text-[11px] text-slate-300 mb-1">1. 为什么买／为什么开 <span class="text-rose-400">*必填</span></label>
+                                    <input type="text" id="spotTradeReason" placeholder="例如：回踩日线支撑位缩量止跌，博弈前高突破" oninput="clearPreCheckAlert('spot')" class="w-full bg-terminal-input border border-terminal-border rounded-lg px-2.5 py-1.5 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-sky-400">
+                                </div>
+                                <div class="flex items-center justify-between bg-terminal-input/80 px-2.5 py-1.5 rounded-lg border border-terminal-border/70">
+                                    <span class="text-[11px] text-slate-300">2. 跌破哪个价算错 (当前止损价)：</span>
+                                    <strong id="spotCheckLine2" class="font-mono text-xs text-rose-400">$67,450.00</strong>
+                                </div>
+                                <div class="flex items-center justify-between bg-terminal-input/80 px-2.5 py-1.5 rounded-lg border border-terminal-border/70">
+                                    <span class="text-[11px] text-slate-300">3. 这一单到止损亏多少 (触发亏损)：</span>
+                                    <strong id="spotCheckLine3" class="font-mono text-xs text-amber-400">-100.00 U</strong>
+                                </div>
+                            </div>
+                            <div id="spotPreCheckAlert" class="hidden p-2.5 rounded-lg bg-rose-500/20 border border-rose-500 text-rose-300 text-xs font-bold space-y-1.5"></div>
+                        </div>
+
+                        <div class="pt-2 border-t border-terminal-border/80 space-y-2">
+                            <div class="flex items-center justify-between gap-2">
+                                <label class="inline-flex items-center gap-2 cursor-pointer select-none">
+                                    <input type="checkbox" id="spotIncludeFee" checked onchange="calculateSpot()" class="w-4 h-4 rounded accent-amber-500">
+                                    <span class="text-xs text-slate-300">计入双边手续费 (0.1%×2)</span>
+                                </label>
+                                <button type="button" id="btnAddSpotLedger" onclick="addSpotToLedger()" class="text-xs font-semibold bg-sky-500/15 hover:bg-sky-500/25 text-sky-300 border border-sky-500/40 px-3.5 py-2 rounded-xl transition-all active:scale-95">
+                                    + 加入全局风险账本
+                                </button>
+                            </div>
+                            <div id="spotFirewallLockReason" class="hidden text-[11px] font-mono text-rose-400 bg-rose-500/10 border border-rose-500/30 rounded-lg px-2.5 py-1.5 text-right"></div>
+                        </div>
                     </div>
                 </div>
             </div>
@@ -1517,8 +1565,8 @@
                             <th class="py-3 px-3">成本 / 止损 / 开仓理由</th>
                             <th class="py-3 px-3">当前市价</th>
                             <th class="py-3 px-3">占用资金</th>
-                            <th class="py-3 px-3">这一单最多亏(触发亏损)</th>
-                            <th class="py-3 px-3">可承受亏损 (U)</th>
+                            <th class="py-3 px-3">当前止损价 ➔ 到价触发实亏</th>
+                            <th class="py-3 px-3">可承受亏损(U) ➔ 反推对应止损价</th>
                             <th class="py-3 px-3 text-right">当前实时盈亏</th>
                             <th class="py-3 px-4 sm:px-6 text-right">操作</th>
                         </tr>
@@ -2820,6 +2868,26 @@
             calculateSpot();
         }
 
+        // 在模式 A 卡片内直接输入“最多可承受亏损金额 (USDT)”，自动反推止损价并同步单笔风险百分比
+        function onSpotModeALossDollarInput(rawVal) {
+            const lossDollar = Math.max(parseFloat(rawVal) || 0, 0);
+            const account = Math.max(parseFloat(document.getElementById('spotAccount').value) || 10000, 10);
+            const pct = Number(((lossDollar / account) * 100).toFixed(3));
+            document.getElementById('spotRiskPct').value = pct;
+            state.spotSlMode = 'A';
+            state.spotSlCleared = false;
+            state.spotIsBreakeven = false;
+            calculateSpot();
+        }
+
+        // 点击右侧“亏损金额 ⇄ 对应止损价 速查表”中的某一档，直接套用该亏损金额与对应止损价
+        function applySpotLossLadderStep(lossDollar) {
+            const inputEl = document.getElementById('spotModeALossInput');
+            if (inputEl) inputEl.value = Number(lossDollar.toFixed(2));
+            onSpotModeALossDollarInput(lossDollar);
+            showToast(`已按可承受亏损 -${fmtUSDT(lossDollar)} U 自动更新对应止损价！`);
+        }
+
         function setSpotSlMode(mode) {
             state.spotSlMode = mode === 'B' ? 'B' : 'A';
             state.spotSlCleared = false;
@@ -3056,10 +3124,14 @@
 
             const maxRiskDollar = account * (riskPct / 100);
             document.getElementById('spotRiskDollarHint').textContent = `≤ $${fmtUSDT(maxRiskDollar)}`;
+            const modeALossInputEl = document.getElementById('spotModeALossInput');
+            if (modeALossInputEl && document.activeElement !== modeALossInputEl) {
+                modeALossInputEl.value = Number(maxRiskDollar.toFixed(2));
+            }
 
             if (entry <= 0 || market <= 0 || qty <= 0) return;
 
-            // 1. 模式 A 计算
+            // 1. 模式 A 计算（按可承受亏损金额 maxRiskDollar 反推对应止损价 slA）
             const rawSlA = entry - (maxRiskDollar / qty);
             const slA = Math.max(rawSlA, 0);
             const distAPct = entry > 0 ? ((entry - slA) / entry) * 100 : 0;
@@ -3078,20 +3150,20 @@
             const statusAEl = document.getElementById('spotModeABudgetStatus');
             const summaryAEl = document.getElementById('spotModeAPlainSummary');
             if (!overBudgetA) {
-                statusAEl.textContent = `✓ 亏得起 (≤ $${fmtUSDT(maxRiskDollar)})`;
+                statusAEl.textContent = `✓ 亏损额 = 可承受预算 ($${fmtUSDT(maxRiskDollar)})`;
                 statusAEl.className = 'text-[11px] text-emerald-400 font-bold';
                 if (summaryAEl) {
-                    summaryAEl.innerHTML = `👉 <strong>白话翻译</strong>：你规定这单最多只亏 <strong>$${fmtUSDT(maxRiskDollar)}</strong>，所以币价一旦跌到 <strong>$${fmtPrice(slA)}</strong> 就必须卖出止损！`;
+                    summaryAEl.innerHTML = `👉 最多亏 <strong>-${fmtUSDT(maxRiskDollar)} U</strong> ➔ 对应止损价 <strong>$${fmtPrice(slA)}</strong> (${ -distAPct.toFixed(2) }%)`;
                 }
             } else {
-                statusAEl.textContent = `⚠️ 仓位太轻/无需止损`;
-                statusAEl.className = 'text-[11px] text-rose-400 font-bold';
+                statusAEl.textContent = `⚠️ 投入本金 ($${fmtUSDT(invest)}) 小于可亏预算`;
+                statusAEl.className = 'text-[11px] text-amber-400 font-bold';
                 if (summaryAEl) {
-                    summaryAEl.innerHTML = `👉 <strong>白话翻译</strong>：你当前买得很少（本金 $${fmtUSDT(invest)} 小于可亏预算 $${fmtUSDT(maxRiskDollar)}），哪怕跌归零也不会超出预算。`;
+                    summaryAEl.innerHTML = `👉 当前总本金仅 $${fmtUSDT(invest)}，小于你设的可亏金额 $${fmtUSDT(maxRiskDollar)}（可调小上方可承受亏损金额）`;
                 }
             }
 
-            // 2. 模式 B 计算
+            // 2. 模式 B 计算（按技术止损价 slB 算出实际会亏多少 U，并与可承受亏损预算 maxRiskDollar 对比）
             const techSlInput = parseFloat(document.getElementById('spotTechSlPrice').value) || 0;
             const slB = Math.max(techSlInput, 0);
             const distBPct = entry > 0 && slB > 0 ? ((entry - slB) / entry) * 100 : 0;
@@ -3110,25 +3182,25 @@
                 statusBEl.textContent = '🛡️ 已保本（打到止损亏 0.00 U）';
                 statusBEl.className = 'text-[11px] text-emerald-400 font-extrabold';
                 if (summaryBEl) {
-                    summaryBEl.innerHTML = `👉 <strong>白话翻译</strong>：止损已经上移到你的买入成本价 <strong>$${fmtPrice(entry)}</strong>，就算行情跌回来打到止损，你也<strong>亏 0.00 U</strong>！`;
+                    summaryBEl.innerHTML = `👉 保本止损价 <strong>$${fmtPrice(entry)}</strong> ➔ 到价实亏 <strong>0.00 U</strong>`;
                 }
             } else if (slB <= 0 || slB >= entry) {
                 statusBEl.textContent = '⚠️ 请填低于成本的止损价';
                 statusBEl.className = 'text-[11px] text-amber-400 font-bold';
                 if (summaryBEl) {
-                    summaryBEl.innerHTML = `👉 <strong>白话翻译</strong>：请在上方蓝框填入一个低于买入成本价 (<strong>$${fmtPrice(entry)}</strong>) 的支撑价格。`;
+                    summaryBEl.innerHTML = `👉 请在蓝框填入低于成本价 (<strong>$${fmtPrice(entry)}</strong>) 的止损价格`;
                 }
             } else if (!overBudgetB) {
-                statusBEl.textContent = `✓ 亏得起 (≤ $${fmtUSDT(maxRiskDollar)})`;
+                statusBEl.textContent = `✓ 未超可承受亏损 (≤ $${fmtUSDT(maxRiskDollar)})`;
                 statusBEl.className = 'text-[11px] text-emerald-400 font-bold';
                 if (summaryBEl) {
-                    summaryBEl.innerHTML = `👉 <strong>白话翻译</strong>：如果跌破你填的 <strong>$${fmtPrice(slB)}</strong> 才卖，你会亏 <strong>$${fmtUSDT(lossB)}</strong>，在你的 $${fmtUSDT(maxRiskDollar)} 承受范围内，<strong>安全可执行</strong>！`;
+                    summaryBEl.innerHTML = `👉 止损价 <strong>$${fmtPrice(slB)}</strong> ➔ 到价实亏 <strong>-${fmtUSDT(lossB)} U</strong>（未超可承受 $${fmtUSDT(maxRiskDollar)}）`;
                 }
             } else {
-                statusBEl.textContent = `🚨 亏超了 +$${fmtUSDT(lossB - maxRiskDollar)}`;
+                statusBEl.textContent = `🚨 超过可承受亏损 +$${fmtUSDT(lossB - maxRiskDollar)}`;
                 statusBEl.className = 'text-[11px] text-rose-400 font-bold';
                 if (summaryBEl) {
-                    summaryBEl.innerHTML = `👉 <strong>白话翻译</strong>：如果跌到 <strong>$${fmtPrice(slB)}</strong> 才卖，你会亏 <strong>$${fmtUSDT(lossB)}</strong>，比你规定的 $${fmtUSDT(maxRiskDollar)} 多亏了 $${fmtUSDT(lossB - maxRiskDollar)}！建议少买一点。`;
+                    summaryBEl.innerHTML = `👉 止损价 <strong>$${fmtPrice(slB)}</strong> ➔ 到价实亏 <strong>-${fmtUSDT(lossB)} U</strong>（超出可承受 $${fmtUSDT(maxRiskDollar)}！）`;
                 }
             }
 
@@ -3379,6 +3451,36 @@
             document.getElementById('spotTblTp3RefLabel').textContent = state.spotIsBreakeven
                 ? '基于新保本止损价与现价下方 2.8% 移动止损'
                 : '现价下方 2.8% 移动止损参考';
+
+            // 渲染右下角“亏损金额 ⇄ 对应止损价 速查表”
+            const ladderBody = document.getElementById('spotLossLadderBody');
+            if (ladderBody) {
+                // 基于当前投入本金自动生成 4 档直观的亏损金额阶梯（如本金的 3%, 5%, 8%, 10% 或账户风险档位）
+                const baseInv = invest > 0 ? invest : 1000;
+                const candidateLosses = [
+                    Number((baseInv * 0.03).toFixed(2)),
+                    Number((baseInv * 0.05).toFixed(2)),
+                    Number((baseInv * 0.08).toFixed(2)),
+                    Number((baseInv * 0.12).toFixed(2))
+                ];
+                ladderBody.innerHTML = candidateLosses.map(lVal => {
+                    const impliedSl = Math.max(entry - (lVal / qty), 0);
+                    const impliedDist = entry > 0 ? ((entry - impliedSl) / entry) * 100 : 0;
+                    const isActive = state.spotSlMode === 'A' && Math.abs(maxRiskDollar - lVal) < 0.5;
+                    return `
+                        <tr onclick="applySpotLossLadderStep(${lVal})" class="cursor-pointer transition-colors ${isActive ? 'bg-amber-500/15 text-amber-300 font-bold' : 'hover:bg-terminal-cardHover/60 text-slate-300'}">
+                            <td class="py-1.5 px-2 text-rose-400 font-bold">-${fmtUSDT(lVal)} U</td>
+                            <td class="py-1.5 px-2 text-white font-bold">$${fmtPrice(impliedSl)}</td>
+                            <td class="py-1.5 px-2 ${impliedDist > 8 ? 'text-rose-400' : 'text-slate-400'}">-${impliedDist.toFixed(2)}%</td>
+                            <td class="py-1.5 px-2 text-right">
+                                <span class="px-1.5 py-0.5 rounded text-[10px] font-sans ${isActive ? 'bg-amber-500 text-slate-950 font-extrabold' : 'bg-slate-800 text-sky-300 hover:bg-sky-500/20'}">
+                                    ${isActive ? '✓ 当前' : '套用'}
+                                </span>
+                            </td>
+                        </tr>
+                    `;
+                }).join('');
+            }
 
             // 同步更新开仓前三行自检第 2、3 行
             const spotTriggerLoss = state.spotIsBreakeven ? 0 : (sl > 0 ? Math.max((entry - sl) * qty, 0) : invest);
@@ -4401,6 +4503,21 @@
             showToast(`已将 ${sym} 期权策略纳入全局风险敞口监控（最多亏 -${fmtUSDT(maxRisk)} U）`);
         }
 
+        // 根据账本记录的“可承受亏损金额 (U)”反推该持仓对应的止损价
+        function calcLedgerImpliedSlPrice(item, lossDollar) {
+            if (!item || !isFinite(item.entryPrice) || item.entryPrice <= 0 || !isFinite(item.qty) || item.qty <= 0) {
+                return null;
+            }
+            if (item.type === 'options') return null;
+            const isShort = item.type === 'futures' && item.direction === 'short';
+            const feeEstimate = item.type === 'futures' ? (item.notional || 0) * 0.001 : 0;
+            const netPriceLoss = Math.max(lossDollar - feeEstimate, 0);
+            const rawSl = isShort
+                ? item.entryPrice + (netPriceLoss / item.qty)
+                : item.entryPrice - (netPriceLoss / item.qty);
+            return Math.max(rawSl, 0);
+        }
+
         function updateItemTolerableLoss(id, rawVal) {
             const item = state.portfolio.find(i => i.id === id);
             if (!item) return;
@@ -4408,6 +4525,28 @@
             item.tolerableLoss = val;
             saveToStorage();
             renderPortfolioLedger();
+        }
+
+        // 一键将账本中输入的“可承受亏损金额 (U)”反推的止损价直接应用为该笔持仓的执行止损价
+        function applyTolerableLossAsStopLoss(id) {
+            const item = state.portfolio.find(i => i.id === id);
+            if (!item) return;
+            const impliedSl = calcLedgerImpliedSlPrice(item, item.tolerableLoss || 0);
+            if (impliedSl === null || impliedSl <= 0) {
+                showToast('当前可承受亏损金额过大（已超过全部持仓本金），无法反推有效止损价', 'warn');
+                return;
+            }
+            item.slPrice = fmtRaw(impliedSl);
+            item.hasStopLoss = true;
+            item.maxRisk = item.tolerableLoss;
+            if (item.type === 'spot') {
+                item.paramText = `成本 $${fmtPrice(item.entryPrice)} | 按亏-${fmtUSDT(item.tolerableLoss)}U反推止损 $${fmtPrice(item.slPrice)}`;
+            } else if (item.type === 'futures') {
+                item.paramText = `开仓 $${fmtPrice(item.entryPrice)} | 按亏-${fmtUSDT(item.tolerableLoss)}U反推止损 $${fmtPrice(item.slPrice)}`;
+            }
+            saveToStorage();
+            renderPortfolioLedger();
+            showToast(`已按可承受亏损 -${fmtUSDT(item.tolerableLoss)} U 将 ${item.symbol} 止损价同步更新为 $${fmtPrice(item.slPrice)}！`);
         }
 
         function removeFromPortfolio(id) {
@@ -4649,7 +4788,9 @@
                 };
                 const isSettling = state.settlingItemId === item.id;
                 const noSl = isItemMissingStopLoss(item);
-                const overTolerable = (item.maxRisk || 0) > (item.tolerableLoss || 0);
+                const overTolerable = (item.maxRisk || 0) > (item.tolerableLoss || 0) + 1e-4;
+                const isEqualRisk = !noSl && Math.abs((item.maxRisk || 0) - (item.tolerableLoss || 0)) <= 1e-2;
+                const impliedSl = calcLedgerImpliedSlPrice(item, item.tolerableLoss || 0);
 
                 const rowClass = (overTolerable || noSl)
                     ? 'bg-rose-500/15 border-l-4 border-l-rose-500 hover:bg-rose-500/20 transition-colors'
@@ -4661,7 +4802,9 @@
 
                 const overTolerableBadgeHtml = overTolerable
                     ? `<div class="mt-1 inline-flex items-center gap-1 px-2 py-0.5 rounded bg-rose-500/25 border border-rose-500 text-[11px] font-extrabold text-rose-300">⚠️ 超过可承受亏损 (超额 +${fmtUSDT(item.maxRisk - item.tolerableLoss)} U)</div>`
-                    : `<div class="mt-1 text-[10px] font-mono text-emerald-400/80">✓ 在可承受亏损范围内</div>`;
+                    : (isEqualRisk
+                        ? `<div class="mt-1 text-[10px] font-mono text-emerald-400">✓ 当前止损价已精确对齐可承受亏损</div>`
+                        : `<div class="mt-1 text-[10px] font-mono text-emerald-400/80">✓ 在可承受亏损范围内 (余量 ${fmtUSDT((item.tolerableLoss || 0) - (item.maxRisk || 0))} U)</div>`);
 
                 const reasonHtml = item.reason
                     ? `<div class="mt-1 text-[11px] text-amber-300/90 font-sans">📝 开仓理由：<span class="text-slate-200 font-semibold">${item.reason}</span></div>`
@@ -4670,6 +4813,21 @@
                 const paramDisplayHtml = noSl
                     ? `<span class="text-rose-400 font-extrabold">${item.paramText} (未设止损)</span>`
                     : `<span>${item.paramText}</span>`;
+
+                const currentSlAndLossHtml = noSl
+                    ? `<div class="text-rose-400 font-extrabold">🚨 未设止损</div>
+                       <div class="text-xs text-rose-300 mt-0.5">极端归零最多亏 -${fmtUSDT(item.maxRisk)} U</div>`
+                    : `<div class="text-xs text-slate-300">当前止损价: <strong class="text-rose-400 font-extrabold">$${fmtPrice(item.slPrice)}</strong></div>
+                       <div class="font-extrabold ${overTolerable ? 'text-rose-400' : 'text-amber-400'} mt-0.5">
+                           ➔ 到价触发亏 -${fmtUSDT(item.maxRisk)} U
+                       </div>`;
+
+                const impliedSlHintHtml = (impliedSl !== null && impliedSl > 0)
+                    ? `<div class="mt-1.5 flex flex-wrap items-center gap-1.5">
+                           <span class="text-[11px] text-sky-300 font-mono">➔ 对应止损价: <strong class="text-white">$${fmtPrice(impliedSl)}</strong></span>
+                           ${!isEqualRisk ? `<button type="button" onclick="applyTolerableLossAsStopLoss(${item.id})" class="px-1.5 py-0.5 rounded bg-sky-500/20 hover:bg-sky-500/35 text-sky-300 border border-sky-500/40 text-[10px] font-sans font-bold transition-colors" title="按上方输入的亏损金额反推并更新这笔持仓的止损价">按此金额设止损</button>` : ''}
+                       </div>`
+                    : `<div class="text-[10px] text-slate-500 mt-1">改金额可实时反推对应止损价</div>`;
 
                 const mainRow = `
                     <tr class="${rowClass}">
@@ -4688,19 +4846,18 @@
                         <td class="py-3 px-3 font-mono text-white">$${fmtPrice(liveP)}</td>
                         <td class="py-3 px-3 font-mono text-slate-200">${fmtUSDT(item.margin)} U</td>
                         <td class="py-3 px-3 font-mono">
-                            <div class="font-extrabold ${overTolerable || noSl ? 'text-rose-400' : 'text-amber-400'}">
-                                最多亏 -${fmtUSDT(item.maxRisk)} U
-                            </div>
+                            ${currentSlAndLossHtml}
                             ${overTolerableBadgeHtml}
                         </td>
                         <td class="py-3 px-3 font-mono">
                             <div class="flex items-center gap-1">
+                                <span class="text-[11px] text-slate-400 font-sans">最多愿亏</span>
                                 <input type="number" value="${Number((item.tolerableLoss || 0).toFixed(2))}" step="10" min="0"
                                     onchange="updateItemTolerableLoss(${item.id}, this.value)"
-                                    class="w-24 bg-terminal-input border ${overTolerable ? 'border-rose-500 text-rose-300' : 'border-terminal-border text-white'} rounded-lg px-2 py-1 font-mono text-xs font-bold focus:outline-none focus:border-amber-400">
+                                    class="w-24 bg-terminal-input border ${overTolerable ? 'border-rose-500 text-rose-300' : 'border-amber-500/50 text-amber-300'} rounded-lg px-2 py-1 font-mono text-xs font-bold focus:outline-none focus:border-amber-400">
                                 <span class="text-[11px] text-slate-400">U</span>
                             </div>
-                            <div class="text-[10px] text-slate-500 mt-0.5">默认=单笔风险预算</div>
+                            ${impliedSlHintHtml}
                         </td>
                         <td class="py-3 px-3 font-mono font-bold ${clr} text-right">${isPos ? '+' : ''}${fmtUSDT(pnl)} U</td>
                         <td class="py-3 px-4 sm:px-6 text-right space-x-2 whitespace-nowrap">
