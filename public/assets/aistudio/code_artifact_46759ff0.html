@@ -126,12 +126,12 @@
                     <span class="text-[11px] font-mono text-slate-500">USDT</span>
                 </div>
 
-                <button id="btnMinimizeToFuturesPopup" onclick="toggleFuturesMiniPopup(true)" class="text-xs font-semibold bg-indigo-500/20 hover:bg-indigo-500/30 text-indigo-300 px-3 py-2 rounded-xl border border-indigo-500/40 transition-all flex items-center gap-1.5 active:scale-95" title="最小化为仅含永续合约计算的悬浮弹窗">
+                <button id="btnMinimizeToFuturesPopup" onclick="toggleFuturesMiniPopup(true)" class="text-xs font-semibold bg-indigo-500/20 hover:bg-indigo-500/30 text-indigo-300 px-3 py-2 rounded-xl border border-indigo-500/40 transition-all flex items-center gap-1.5 active:scale-95" title="弹出小巧不占地的合约速算悬浮窗（支持脱离浏览器置顶）">
                     <svg class="w-3.5 h-3.5 text-indigo-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M19 14l-7 7m0 0l-7-7m7 7V3"></path>
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"></path>
                     </svg>
-                    <span class="hidden sm:inline">最小化(合约弹窗)</span>
-                    <span class="sm:hidden">最小化</span>
+                    <span class="hidden sm:inline">最小化(合约悬浮小窗)</span>
+                    <span class="sm:hidden">悬浮小窗</span>
                 </button>
 
                 <button id="btnRefreshMarket" onclick="refreshMarketPrices()" class="text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 px-3 py-2 rounded-xl border border-slate-700 transition-all flex items-center gap-1.5 active:scale-95">
@@ -339,7 +339,7 @@
                             <button type="button" onclick="syncTickerToAll()" class="text-[10px] text-sky-400 hover:underline">同步现价</button>
                         </div>
                         <div class="relative">
-                            <input type="number" id="spotMarket" value="68687.45" min="0.000001" step="any" oninput="onSpotEntryOrMarketChange()" class="w-full bg-terminal-input border border-terminal-border rounded-xl px-3 py-2.5 font-mono text-sm font-bold text-white focus:outline-none focus:border-sky-500">
+                            <input type="number" id="spotMarket" value="68687.45" min="0.000001" step="any" oninput="onSpotMarketChange()" class="w-full bg-terminal-input border border-terminal-border rounded-xl px-3 py-2.5 font-mono text-sm font-bold text-white focus:outline-none focus:border-sky-500">
                             <span class="absolute right-2.5 top-1/2 -translate-y-1/2 text-[11px] font-mono text-slate-500">USDT</span>
                         </div>
                     </div>
@@ -365,11 +365,18 @@
                     </div>
                 </div>
 
-                <!-- 改造 1：双模式并排止损设置（模式 A 风险倒推 vs 模式 B 技术位） -->
+                <!-- 改造 1（新手一眼看懂版）：双模式并排止损设置（模式 A 按能亏多少钱算价 vs 模式 B 按K线支撑价算亏多少钱） -->
                 <div class="space-y-3 p-3.5 rounded-xl bg-terminal-input border border-terminal-border">
                     <div class="flex flex-wrap items-center justify-between gap-2">
-                        <label class="text-xs font-bold text-white">止损双模式推演（点击卡片选定“执行止损”）</label>
+                        <label class="text-xs font-bold text-white">🛡️ 止损怎么定？（两种新手方案，点选一张卡片作为执行止损）</label>
                         <span id="spotActiveSlBadge" class="text-[11px] font-mono px-2 py-0.5 rounded bg-amber-500/20 text-amber-400 border border-amber-500/40 font-bold">当前执行：模式 A</span>
+                    </div>
+
+                    <!-- 新手 3 秒看懂提示条 -->
+                    <div class="p-2.5 rounded-xl bg-slate-900/90 border border-slate-700/80 text-[11px] text-slate-300 leading-relaxed space-y-1">
+                        <div class="font-bold text-amber-300">💡 新手 3 秒看懂这两种止损的区别：</div>
+                        <div>• <strong class="text-amber-400">方案 A（按钱找价）</strong>：你先定好<strong>“这单最多能接受亏多少 U”</strong> ➔ 电脑自动算出<strong>“跌到什么价必须卖”</strong>。</div>
+                        <div>• <strong class="text-sky-400">方案 B（按价算钱）</strong>：你看 K 线填一个<strong>“跌破就跑的支撑价”</strong> ➔ 电脑自动帮你算<strong>“会亏多少 U、你亏不亏得起”</strong>。</div>
                     </div>
 
                     <!-- 止损距离 > 8% 标红警报（改造 5） -->
@@ -380,35 +387,43 @@
 
                     <!-- 并排双模式卡片 -->
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                        <!-- 模式 A：风险倒推模式 -->
+                        <!-- 模式 A：风险倒推模式（按最多亏多少钱 ➔ 算止损价） -->
                         <div id="spotModeACard" onclick="setSpotSlMode('A')" class="cursor-pointer rounded-xl p-3 border-2 border-amber-500 bg-amber-500/[0.07] transition-all space-y-2">
-                            <div class="flex items-center justify-between">
-                                <span class="text-xs font-bold text-amber-400">A 风险倒推模式</span>
-                                <span id="spotModeACheck" class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-amber-500 text-slate-950 font-extrabold">执行中</span>
+                            <div class="flex items-center justify-between gap-1">
+                                <div>
+                                    <div class="text-xs font-extrabold text-amber-400">A 按“最多亏多少钱”算价</div>
+                                    <div class="text-[10px] text-slate-400">（专业名：风险倒推模式）</div>
+                                </div>
+                                <span id="spotModeACheck" class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-amber-500 text-slate-950 font-extrabold shrink-0">✓ 正在用</span>
                             </div>
-                            <div class="text-[10px] text-slate-400 leading-tight">止损价 = 成本 − (总本金×风险%÷数量)</div>
-                            <div class="pt-1 space-y-1 text-xs font-mono">
-                                <div class="flex justify-between">
-                                    <span class="text-slate-400">止损价:</span>
-                                    <strong id="spotModeASlPrice" class="text-rose-400">$63,900.00</strong>
+
+                            <!-- 动态人话解释 -->
+                            <div id="spotModeAPlainSummary" class="p-2 rounded-lg bg-amber-500/10 border border-amber-500/25 text-[11px] text-amber-200 leading-snug font-medium">
+                                👉 意思是：为了控制最多只亏 $200，跌到 $63,900.00 就必须卖出！
+                            </div>
+
+                            <div class="pt-0.5 space-y-1.5 text-xs font-mono">
+                                <div class="flex justify-between items-baseline">
+                                    <span class="text-slate-400 font-sans text-[11px]">跌到哪必须卖(止损价):</span>
+                                    <strong id="spotModeASlPrice" class="text-sm text-rose-400 font-extrabold">$63,900.00</strong>
                                 </div>
                                 <div class="flex justify-between">
-                                    <span class="text-slate-400">止损距离%:</span>
-                                    <span id="spotModeADistPct" class="text-slate-200">-10.00%</span>
+                                    <span class="text-slate-400 font-sans text-[11px]">比成本跌了多少(距离%):</span>
+                                    <span id="spotModeADistPct" class="text-slate-200 font-bold">-10.00%</span>
                                 </div>
                                 <div class="flex justify-between">
-                                    <span class="text-slate-400">触发亏损额:</span>
+                                    <span class="text-slate-400 font-sans text-[11px]">到价会亏多少(亏损额):</span>
                                     <span id="spotModeALoss" class="text-rose-400 font-bold">-200.00 U</span>
                                 </div>
-                                <div class="flex justify-between items-center pt-0.5">
-                                    <span class="text-slate-400">预算校验:</span>
-                                    <span id="spotModeABudgetStatus" class="text-[11px] text-emerald-400 font-bold">✓ 未超预算</span>
+                                <div class="flex justify-between items-center pt-0.5 border-t border-terminal-border/50">
+                                    <span class="text-slate-400 font-sans text-[11px]">风险体检:</span>
+                                    <span id="spotModeABudgetStatus" class="text-[11px] text-emerald-400 font-bold">✓ 亏得起 (未超预算)</span>
                                 </div>
                             </div>
                             <!-- 原滑杆保留，作为模式 A 的快捷输入 -->
                             <div class="pt-2 border-t border-terminal-border/70 space-y-1.5" onclick="event.stopPropagation()">
                                 <div class="flex items-center justify-between">
-                                    <span class="text-[10px] text-slate-400">模式A快捷滑杆(%)</span>
+                                    <span class="text-[10px] text-slate-300">想按“跌百分之几”止损？拖滑杆:</span>
                                     <div class="flex items-center gap-1">
                                         <input type="number" id="spotSlPct" value="5" min="0.2" max="80" step="0.5" oninput="syncSpotSlPct(this.value)" class="w-14 text-right font-mono text-[11px] font-bold bg-terminal-card border border-rose-500/40 rounded px-1.5 py-0.5 text-rose-400 focus:outline-none">
                                         <span class="text-[10px] font-mono text-slate-400">%</span>
@@ -418,46 +433,55 @@
                             </div>
                         </div>
 
-                        <!-- 模式 B：技术位模式 -->
+                        <!-- 模式 B：技术位模式（按 K 线支撑位 ➔ 算会亏多少钱） -->
                         <div id="spotModeBCard" onclick="setSpotSlMode('B')" class="cursor-pointer rounded-xl p-3 border border-terminal-border bg-terminal-card/70 hover:border-slate-600 transition-all space-y-2">
-                            <div class="flex items-center justify-between">
-                                <span class="text-xs font-bold text-sky-400">B 技术位模式</span>
-                                <span id="spotModeBCheck" class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-slate-800 text-slate-400">点击选定</span>
+                            <div class="flex items-center justify-between gap-1">
+                                <div>
+                                    <div class="text-xs font-extrabold text-sky-400">B 按“K线支撑位”算亏多少</div>
+                                    <div class="text-[10px] text-slate-400">（专业名：技术位模式）</div>
+                                </div>
+                                <span id="spotModeBCheck" class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-slate-800 text-slate-400 shrink-0">点击选用</span>
                             </div>
-                            <div class="text-[10px] text-slate-400 leading-tight">填近期低点/均线位，反算亏损与占比</div>
+
                             <div class="pt-0.5" onclick="event.stopPropagation()">
-                                <label class="block text-[10px] text-slate-400 mb-1">输入技术止损价 (USDT)</label>
-                                <input type="number" id="spotTechSlPrice" value="67450" min="0.000001" step="any" oninput="onSpotTechSlInput()" class="w-full bg-terminal-input border border-sky-500/50 rounded-lg px-2 py-1 font-mono text-xs font-bold text-sky-300 focus:outline-none focus:border-sky-400">
+                                <label class="block text-[11px] text-sky-300 font-semibold mb-1">✏️ 填入你看好的破位止损价 (USDT)：</label>
+                                <input type="number" id="spotTechSlPrice" value="67450" min="0.000001" step="any" oninput="onSpotTechSlInput()" class="w-full bg-terminal-input border-2 border-sky-500/60 rounded-lg px-2.5 py-1.5 font-mono text-xs font-bold text-sky-300 focus:outline-none focus:border-sky-400">
                             </div>
-                            <div class="pt-1 space-y-1 text-xs font-mono">
-                                <div class="flex justify-between">
-                                    <span class="text-slate-400">止损价:</span>
-                                    <strong id="spotModeBSlPrice" class="text-rose-400">$67,450.00</strong>
+
+                            <!-- 动态人话解释 -->
+                            <div id="spotModeBPlainSummary" class="p-2 rounded-lg bg-sky-500/10 border border-sky-500/25 text-[11px] text-sky-200 leading-snug font-medium">
+                                👉 意思是：如果跌破你填的 $67,450.00，你会亏 $100.00，在预算内，亏得起！
+                            </div>
+
+                            <div class="pt-0.5 space-y-1.5 text-xs font-mono">
+                                <div class="flex justify-between items-baseline">
+                                    <span class="text-slate-400 font-sans text-[11px]">你填的止损价:</span>
+                                    <strong id="spotModeBSlPrice" class="text-sm text-rose-400 font-extrabold">$67,450.00</strong>
                                 </div>
                                 <div class="flex justify-between">
-                                    <span class="text-slate-400">止损距离%:</span>
-                                    <span id="spotModeBDistPct" class="text-slate-200">-5.00%</span>
+                                    <span class="text-slate-400 font-sans text-[11px]">比成本跌了多少(距离%):</span>
+                                    <span id="spotModeBDistPct" class="text-slate-200 font-bold">-5.00%</span>
                                 </div>
                                 <div class="flex justify-between">
-                                    <span class="text-slate-400">触发亏损额:</span>
+                                    <span class="text-slate-400 font-sans text-[11px]">跌破会亏多少(亏损额):</span>
                                     <span id="spotModeBLoss" class="text-rose-400 font-bold">-100.00 U (1.00%)</span>
                                 </div>
-                                <div class="flex justify-between items-center pt-0.5">
-                                    <span class="text-slate-400">预算校验:</span>
-                                    <span id="spotModeBBudgetStatus" class="text-[11px] text-emerald-400 font-bold">✓ 未超预算</span>
+                                <div class="flex justify-between items-center pt-0.5 border-t border-terminal-border/50">
+                                    <span class="text-slate-400 font-sans text-[11px]">风险体检:</span>
+                                    <span id="spotModeBBudgetStatus" class="text-[11px] text-emerald-400 font-bold">✓ 亏得起 (未超预算)</span>
                                 </div>
                             </div>
                         </div>
                     </div>
 
                     <!-- 当前选定的执行止损触发价汇总（保留原 ID spotSlPrice） -->
-                    <div class="flex items-center justify-between pt-2 border-t border-terminal-border/70">
+                    <div class="flex flex-wrap items-center justify-between gap-2 pt-2.5 border-t border-terminal-border/70 bg-slate-900/60 px-3 py-2 rounded-xl">
                         <div class="flex items-center gap-1.5">
-                            <span class="text-[11px] text-slate-300 font-semibold">当前选定【执行止损】触发价：</span>
+                            <span class="text-xs text-white font-bold">🎯 最终生效的【执行止损价】：</span>
                             <button type="button" onclick="clearSpotStopLoss()" class="text-[10px] text-slate-400 hover:text-rose-400 underline" title="清空止损价以测试无止损拦截">清空止损</button>
                         </div>
                         <div class="flex items-center gap-1.5">
-                            <input type="number" id="spotSlPrice" value="67450" min="0" step="any" placeholder="必填止损价" oninput="onSpotSlPriceInput()" class="w-32 text-right font-mono text-xs font-bold bg-terminal-card border border-rose-500/40 rounded-lg px-2.5 py-1 text-rose-400 focus:outline-none">
+                            <input type="number" id="spotSlPrice" value="67450" min="0" step="any" placeholder="必填止损价" oninput="onSpotSlPriceInput()" class="w-32 text-right font-mono text-xs font-extrabold bg-terminal-card border border-rose-500/50 rounded-lg px-2.5 py-1 text-rose-400 focus:outline-none">
                             <span class="text-[11px] font-mono text-slate-500">USDT</span>
                         </div>
                     </div>
@@ -672,24 +696,114 @@
         <!-- ===================================================================== -->
         <!-- TAB 2：永续合约开仓与风控测算 (PERPETUALS / FUTURES)                    -->
         <!-- ===================================================================== -->
-        <div id="futuresMiniPopupBackdrop" class="hidden fixed inset-0 z-40 bg-slate-950/85 backdrop-blur-md" onclick="toggleFuturesMiniPopup(false)"></div>
-        <div id="panel-futures" class="hidden grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-            <!-- 最小化弹窗顶部栏（仅在最小化合约弹窗模式下显示） -->
-            <div id="futuresPopupHeader" class="hidden lg:col-span-12 bg-gradient-to-r from-indigo-950/90 via-terminal-card to-terminal-card border border-indigo-500/40 rounded-xl px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 shadow-lg">
-                <div class="flex items-center gap-2.5">
-                    <span class="px-2 py-0.5 rounded bg-indigo-500 text-white text-[11px] font-extrabold">迷你弹窗模式</span>
-                    <span class="text-xs sm:text-sm font-bold text-white">⚡ 永续合约快速计算器</span>
-                    <div class="flex items-center gap-1 ml-2">
-                        <button type="button" onclick="selectCoin('BTC')" class="px-2 py-0.5 rounded text-[11px] font-mono bg-terminal-input hover:bg-slate-800 text-amber-400 border border-terminal-border">BTC</button>
-                        <button type="button" onclick="selectCoin('ETH')" class="px-2 py-0.5 rounded text-[11px] font-mono bg-terminal-input hover:bg-slate-800 text-sky-400 border border-terminal-border">ETH</button>
-                        <button type="button" onclick="selectCoin('SOL')" class="px-2 py-0.5 rounded text-[11px] font-mono bg-terminal-input hover:bg-slate-800 text-emerald-400 border border-terminal-border">SOL</button>
-                        <button type="button" onclick="selectCoin('BNB')" class="px-2 py-0.5 rounded text-[11px] font-mono bg-terminal-input hover:bg-slate-800 text-yellow-400 border border-terminal-border">BNB</button>
+        <!-- 超紧凑合约悬浮小窗（宽仅 310px，支持右上角可拖拽悬浮 + Document Picture-in-Picture 脱离浏览器桌面置顶） -->
+        <div id="futuresMiniPopupBackdrop" class="hidden"></div>
+        <div id="futuresCompactFloatHost">
+            <div id="futuresCompactFloatWidget" class="hidden fixed z-50 right-4 bottom-4 sm:right-6 sm:top-20 sm:bottom-auto w-[315px] bg-[#0B0F17]/95 backdrop-blur-xl border-2 border-indigo-500/70 rounded-2xl shadow-2xl shadow-black/80 text-slate-100 select-none overflow-hidden">
+                <!-- 顶部可拖拽标题栏 -->
+                <div id="futuresCompactDragHandle" class="cursor-move bg-gradient-to-r from-indigo-950 via-slate-900 to-slate-900 px-3 py-2 border-b border-indigo-500/40 flex items-center justify-between gap-1.5">
+                    <div class="flex items-center gap-1.5">
+                        <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+                        <span class="text-xs font-extrabold text-white tracking-tight">⚡ 合约袖珍速算</span>
+                        <span id="miniFutCoinBadge" class="text-[10px] font-mono font-bold px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-400 border border-amber-500/30">BTC</span>
+                    </div>
+                    <div class="flex items-center gap-1">
+                        <button type="button" id="btnPopoutPipWindow" onclick="popoutFuturesToDesktopPip()" class="px-1.5 py-0.5 rounded bg-indigo-500 hover:bg-indigo-400 text-white text-[10px] font-bold transition-all shadow" title="脱离浏览器弹出为桌面最前端置顶悬浮窗">
+                            🗗 脱离浏览器置顶
+                        </button>
+                        <button type="button" onclick="toggleHideMainWorkbenchInMini()" id="btnToggleBgWorkbench" class="px-1.5 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 text-[10px] border border-slate-700" title="隐藏或显示背后的大工作台">
+                            隐背景
+                        </button>
+                        <button type="button" onclick="toggleFuturesMiniPopup(false)" class="px-1.5 py-0.5 rounded bg-rose-500/20 hover:bg-rose-500/40 text-rose-300 text-[10px] font-bold border border-rose-500/30" title="关闭小窗还原">
+                            ✕
+                        </button>
                     </div>
                 </div>
-                <button type="button" onclick="toggleFuturesMiniPopup(false)" class="px-3 py-1 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-extrabold transition-all shadow">
-                    ↗ 还原完整工作台
-                </button>
+
+                <!-- 小窗主体：只保留最核心的开仓、强平与以损定仓 -->
+                <div class="p-3 space-y-2.5 text-xs">
+                    <!-- 币种 + 方向 + 杠杆 一行搞定 -->
+                    <div class="flex items-center justify-between gap-1">
+                        <div class="inline-flex rounded-lg bg-slate-900 p-0.5 border border-slate-800 font-mono text-[10px]">
+                            <button type="button" onclick="selectCoin('BTC')" class="mini-coin-btn px-1.5 py-0.5 rounded font-bold text-amber-400 hover:bg-slate-800">BTC</button>
+                            <button type="button" onclick="selectCoin('ETH')" class="mini-coin-btn px-1.5 py-0.5 rounded font-bold text-slate-400 hover:bg-slate-800">ETH</button>
+                            <button type="button" onclick="selectCoin('SOL')" class="mini-coin-btn px-1.5 py-0.5 rounded font-bold text-slate-400 hover:bg-slate-800">SOL</button>
+                            <button type="button" onclick="selectCoin('BNB')" class="mini-coin-btn px-1.5 py-0.5 rounded font-bold text-slate-400 hover:bg-slate-800">BNB</button>
+                        </div>
+                        <div class="inline-flex rounded-lg bg-slate-900 p-0.5 border border-slate-800 text-[10px] font-bold">
+                            <button type="button" id="miniFutBtnLong" onclick="setFutDirection('long')" class="px-2 py-0.5 rounded bg-emerald-500 text-slate-950">做多</button>
+                            <button type="button" id="miniFutBtnShort" onclick="setFutDirection('short')" class="px-2 py-0.5 rounded text-slate-400">做空</button>
+                        </div>
+                        <div class="flex items-center gap-0.5 bg-slate-900 border border-amber-500/40 rounded-lg px-1.5 py-0.5">
+                            <input type="number" id="miniFutLev" value="10" min="1" max="100" oninput="syncFutLeverage(this.value)" class="w-8 bg-transparent font-mono text-xs font-extrabold text-amber-400 text-right focus:outline-none">
+                            <span class="text-[10px] font-mono text-amber-400">x</span>
+                        </div>
+                    </div>
+
+                    <!-- 核心输入：开仓价 & 止损价 -->
+                    <div class="grid grid-cols-2 gap-2">
+                        <div class="bg-slate-900/90 border border-slate-800 rounded-xl p-2">
+                            <div class="flex items-center justify-between text-[10px] text-slate-400 mb-0.5">
+                                <span>开仓价 (USDT)</span>
+                                <button type="button" onclick="syncTickerToAll()" class="text-sky-400 hover:underline">现价</button>
+                            </div>
+                            <input type="number" id="miniFutEntry" value="68687.45" step="any" oninput="onMiniFutInput('entry', this.value)" class="w-full bg-transparent font-mono text-xs font-extrabold text-amber-400 focus:outline-none">
+                        </div>
+                        <div class="bg-slate-900/90 border border-rose-500/40 rounded-xl p-2">
+                            <div class="flex items-center justify-between text-[10px] text-slate-400 mb-0.5">
+                                <span>止损价 (USDT)</span>
+                                <button type="button" onclick="setFutQuickSl(0.02)" class="text-rose-400 hover:underline">2%</button>
+                            </div>
+                            <input type="number" id="miniFutSl" value="66626.83" step="any" oninput="onMiniFutInput('sl', this.value)" class="w-full bg-transparent font-mono text-xs font-extrabold text-rose-400 focus:outline-none">
+                        </div>
+                    </div>
+
+                    <!-- 单笔最大可亏预算 (以损定仓核心) -->
+                    <div class="bg-slate-900/90 border border-slate-800 rounded-xl px-2.5 py-1.5 flex items-center justify-between gap-2">
+                        <span class="text-[11px] text-slate-300">这单最多愿亏:</span>
+                        <div class="flex items-center gap-1.5">
+                            <input type="number" id="miniFutRiskPct" value="1.5" min="0.1" max="50" step="0.5" oninput="onMiniFutInput('riskPct', this.value)" class="w-12 bg-slate-950 border border-amber-500/40 rounded px-1.5 py-0.5 font-mono text-xs font-bold text-amber-400 text-right focus:outline-none">
+                            <span class="text-[10px] font-mono text-slate-400">%</span>
+                            <span id="miniFutRiskDollar" class="text-[11px] font-mono font-bold text-rose-400">(-150 U)</span>
+                        </div>
+                    </div>
+
+                    <!-- 一眼看懂安全红绿灯 -->
+                    <div id="miniFutSafetyBar" class="px-2.5 py-1.5 rounded-xl bg-emerald-500/15 border border-emerald-500/40 text-[11px] font-extrabold text-emerald-400 flex items-center justify-between">
+                        <span id="miniFutSafetyText">✓ 安全：止损早于强平触发</span>
+                        <span id="miniFutEffLev" class="font-mono text-[10px] text-slate-300">有效杠杆 4.5x</span>
+                    </div>
+
+                    <!-- 3 个最重要输出卡片 -->
+                    <div class="grid grid-cols-2 gap-2">
+                        <div class="bg-slate-900 border border-slate-800 rounded-xl p-2">
+                            <div class="text-[10px] text-slate-400">建议开仓数量</div>
+                            <div id="miniFutOutQty" class="font-mono text-sm font-extrabold text-white mt-0.5 tabular-nums">0.0655 BTC</div>
+                            <div id="miniFutOutMargin" class="font-mono text-[10px] text-amber-400 mt-0.5">保证金 450.00 U</div>
+                        </div>
+                        <div class="bg-slate-900 border border-slate-800 rounded-xl p-2">
+                            <div class="text-[10px] text-slate-400">预估强平爆仓价</div>
+                            <div id="miniFutOutLiq" class="font-mono text-sm font-extrabold text-rose-400 mt-0.5 tabular-nums">$62,230.80</div>
+                            <div id="miniFutOutLiqDist" class="font-mono text-[10px] text-slate-400 mt-0.5">强平距离 -9.40%</div>
+                        </div>
+                    </div>
+
+                    <!-- 止损实亏与阶梯止盈速览 -->
+                    <div class="bg-slate-900/80 border border-slate-800 rounded-xl px-2.5 py-1.5 flex items-center justify-between font-mono text-[11px]">
+                        <div>
+                            <span class="text-slate-400 font-sans">止损实亏: </span>
+                            <strong id="miniFutOutLoss" class="text-rose-400">-150.00 U</strong>
+                        </div>
+                        <div>
+                            <span class="text-slate-400 font-sans">TP1(1.5R): </span>
+                            <strong id="miniFutOutTp1" class="text-emerald-400">$71,778</strong>
+                        </div>
+                    </div>
+                </div>
             </div>
+        </div>
+        <div id="panel-futures" class="hidden grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+            <div id="futuresPopupHeader" class="hidden"></div>
             <div class="lg:col-span-5 bg-terminal-card border border-terminal-border rounded-2xl p-5 shadow-xl space-y-4">
                 <div class="flex items-center justify-between border-b border-terminal-border/80 pb-3">
                     <div class="flex items-center gap-2">
@@ -1467,7 +1581,9 @@
         const state = {
             activeTab: 'spot',           // 'spot' | 'futures' | 'dca' | 'options'
             selectedCoin: 'BTC',
-            isFuturesMiniPopup: false,   // 最小化合约计算器弹窗模式
+            isFuturesMiniPopup: false,   // 最小化合约计算器悬浮小窗模式
+            hideMainWorkbenchInMini: false, // 小窗模式下是否隐藏背后主工作台
+            pipWindow: null,             // Document Picture-in-Picture 脱离浏览器置顶窗口引用
             priceFetchFailed: false,     // 价格拉取失败标志（置灰旧价并亮红灯）
             priceUpdateTime: '',
             priceSource: '',
@@ -1475,6 +1591,8 @@
             // 现货
             spotSlMode: 'A',             // 'A' (风险倒推模式) | 'B' (技术位模式)
             spotSlPct: 5.0,
+            spotTargetSlPct: 5.0,        // 用户滑杆设定的目标止损比例（用于以损定仓建议）
+            spotSizeAnchor: 'invest',    // 'invest' (按投入本金锚定) | 'qty' (按持仓数量锚定)
             spotPreTradeMode: false,     // 未持仓试算开关
             spotIsBreakeven: false,      // 现货是否已点击“把止损上移到成本价”处于已保本状态
             spotPreBreakevenDist: 0,     // 保本上移前的止损距离缓存
@@ -1526,23 +1644,283 @@
             return num.toFixed(5);
         }
 
-        // 最小化为仅含永续合约计算的悬浮弹窗
+        // 获取小窗内 DOM 元素（兼容页内悬浮模式与 Document PiP 脱离浏览器独立窗口模式）
+        function getMiniEl(id) {
+            const localEl = document.getElementById(id);
+            if (localEl) return localEl;
+            if (state.pipWindow && !state.pipWindow.closed && state.pipWindow.document) {
+                return state.pipWindow.document.getElementById(id);
+            }
+            return null;
+        }
+
+        // 最小化为超紧凑永续合约悬浮小窗（仅 315px 宽，可拖拽、可隐背景、可脱离浏览器置顶）
         function toggleFuturesMiniPopup(enable) {
             state.isFuturesMiniPopup = !!enable;
-            const backdrop = document.getElementById('futuresMiniPopupBackdrop');
-            const header = document.getElementById('futuresPopupHeader');
-            const futPanel = document.getElementById('panel-futures');
-            if (state.isFuturesMiniPopup) {
-                backdrop.classList.remove('hidden');
-                header.classList.remove('hidden');
-                futPanel.classList.remove('hidden');
-                futPanel.className = 'fixed z-50 inset-x-3 sm:inset-x-auto sm:left-1/2 sm:-translate-x-1/2 top-4 bottom-4 sm:top-8 sm:bottom-8 w-auto sm:w-[94vw] max-w-5xl overflow-y-auto bg-terminal-bg border-2 border-indigo-500/60 rounded-2xl p-4 sm:p-6 shadow-2xl grid grid-cols-1 lg:grid-cols-12 gap-5 items-start';
-                calculateFutures();
-            } else {
-                backdrop.classList.add('hidden');
-                header.classList.add('hidden');
-                futPanel.className = `${state.activeTab === 'futures' ? '' : 'hidden '}grid grid-cols-1 lg:grid-cols-12 gap-6 items-start`;
+            const widget = getMiniEl('futuresCompactFloatWidget');
+            if (!state.isFuturesMiniPopup) {
+                if (state.pipWindow && !state.pipWindow.closed) {
+                    try { state.pipWindow.close(); } catch (e) {}
+                }
+                state.pipWindow = null;
+                state.hideMainWorkbenchInMini = false;
+                const mainEl = document.querySelector('main');
+                const headerEl = document.querySelector('header');
+                if (mainEl) mainEl.classList.remove('opacity-10', 'pointer-events-none', 'blur-[2px]');
+                if (headerEl) headerEl.classList.remove('opacity-20');
+                const localWidget = document.getElementById('futuresCompactFloatWidget');
+                if (localWidget) {
+                    localWidget.classList.add('hidden');
+                    localWidget.className = 'hidden fixed z-50 right-4 bottom-4 sm:right-6 sm:top-20 sm:bottom-auto w-[315px] bg-[#0B0F17]/95 backdrop-blur-xl border-2 border-indigo-500/70 rounded-2xl shadow-2xl shadow-black/80 text-slate-100 select-none overflow-hidden';
+                }
+                return;
             }
+            if (widget) {
+                widget.classList.remove('hidden');
+            }
+            calculateFutures();
+        }
+
+        // 隐藏/显示小窗背后的主工作台，方便只留小角窗口盯盘
+        function toggleHideMainWorkbenchInMini() {
+            state.hideMainWorkbenchInMini = !state.hideMainWorkbenchInMini;
+            const mainEl = document.querySelector('main');
+            const headerEl = document.querySelector('header');
+            const btn = getMiniEl('btnToggleBgWorkbench');
+            if (state.hideMainWorkbenchInMini) {
+                if (mainEl) mainEl.classList.add('opacity-10', 'pointer-events-none', 'blur-[2px]');
+                if (headerEl) headerEl.classList.add('opacity-20');
+                if (btn) btn.textContent = '显背景';
+            } else {
+                if (mainEl) mainEl.classList.remove('opacity-10', 'pointer-events-none', 'blur-[2px]');
+                if (headerEl) headerEl.classList.remove('opacity-20');
+                if (btn) btn.textContent = '隐背景';
+            }
+        }
+
+        // 小窗内输入双向联动主合约计算器
+        function onMiniFutInput(field, val) {
+            if (field === 'entry') {
+                document.getElementById('futEntry').value = val;
+            } else if (field === 'sl') {
+                document.getElementById('futSlPrice').value = val;
+            } else if (field === 'riskPct') {
+                state.futSizingMode = 'risk';
+                document.getElementById('futRiskPct').value = val;
+            }
+            calculateFutures();
+        }
+
+        // 实时同步主合约计算结果到袖珍悬浮小窗（同时支持页内与脱离浏览器置顶窗口）
+        function syncMiniFuturesWidget(data) {
+            const widget = getMiniEl('futuresCompactFloatWidget');
+            if (!widget) return;
+
+            const sym = state.selectedCoin;
+            const isLong = state.futDirection === 'long';
+            const lev = state.futLeverage;
+            const entryVal = document.getElementById('futEntry').value;
+            const slVal = document.getElementById('futSlPrice').value;
+            const riskPctVal = document.getElementById('futRiskPct').value;
+            const account = Math.max(parseFloat(document.getElementById('futAccount').value) || 10000, 10);
+            const riskDollar = account * ((parseFloat(riskPctVal) || 1.5) / 100);
+
+            const badgeEl = getMiniEl('miniFutCoinBadge');
+            if (badgeEl) badgeEl.textContent = sym;
+
+            // 高亮当前选中币种按钮
+            const docRoot = (state.pipWindow && !state.pipWindow.closed && state.pipWindow.document) ? state.pipWindow.document : document;
+            docRoot.querySelectorAll('.mini-coin-btn').forEach(btn => {
+                const isCurr = btn.textContent.trim() === sym;
+                btn.className = isCurr
+                    ? 'mini-coin-btn px-1.5 py-0.5 rounded font-bold bg-amber-500 text-slate-950'
+                    : 'mini-coin-btn px-1.5 py-0.5 rounded font-bold text-slate-400 hover:bg-slate-800';
+            });
+
+            const btnLong = getMiniEl('miniFutBtnLong');
+            const btnShort = getMiniEl('miniFutBtnShort');
+            if (btnLong && btnShort) {
+                if (isLong) {
+                    btnLong.className = 'px-2 py-0.5 rounded bg-emerald-500 text-slate-950 font-bold';
+                    btnShort.className = 'px-2 py-0.5 rounded text-slate-400';
+                } else {
+                    btnShort.className = 'px-2 py-0.5 rounded bg-rose-500 text-white font-bold';
+                    btnLong.className = 'px-2 py-0.5 rounded text-slate-400';
+                }
+            }
+
+            const levEl = getMiniEl('miniFutLev');
+            if (levEl && docRoot.activeElement !== levEl) levEl.value = lev;
+
+            const entryEl = getMiniEl('miniFutEntry');
+            if (entryEl && docRoot.activeElement !== entryEl) entryEl.value = entryVal;
+
+            const slEl = getMiniEl('miniFutSl');
+            if (slEl && docRoot.activeElement !== slEl) slEl.value = slVal;
+
+            const riskPctEl = getMiniEl('miniFutRiskPct');
+            if (riskPctEl && docRoot.activeElement !== riskPctEl) riskPctEl.value = riskPctVal;
+
+            const riskDollarEl = getMiniEl('miniFutRiskDollar');
+            if (riskDollarEl) riskDollarEl.textContent = `(-${fmtUSDT(riskDollar)} U)`;
+
+            if (!data) return;
+
+            const safetyBar = getMiniEl('miniFutSafetyBar');
+            const safetyText = getMiniEl('miniFutSafetyText');
+            const effLevEl = getMiniEl('miniFutEffLev');
+            if (safetyBar && safetyText && effLevEl) {
+                effLevEl.textContent = `有效杠杆 ${data.effLev.toFixed(1)}x`;
+                if (data.isSlSafe) {
+                    safetyBar.className = 'px-2.5 py-1.5 rounded-xl bg-emerald-500/15 border border-emerald-500/40 text-[11px] font-extrabold text-emerald-400 flex items-center justify-between';
+                    safetyText.textContent = '✓ 安全：止损早于强平触发';
+                } else {
+                    safetyBar.className = 'px-2.5 py-1.5 rounded-xl bg-rose-500/20 border-2 border-rose-500 text-[11px] font-extrabold text-rose-400 flex items-center justify-between animate-pulse';
+                    safetyText.textContent = '🚨 危险：未到止损就会先爆仓！';
+                }
+            }
+
+            const outQty = getMiniEl('miniFutOutQty');
+            if (outQty) outQty.textContent = `${fmtQty(data.qty)} ${sym}`;
+
+            const outMargin = getMiniEl('miniFutOutMargin');
+            if (outMargin) outMargin.textContent = `保证金 ${fmtUSDT(data.initialMargin)} U`;
+
+            const outLiq = getMiniEl('miniFutOutLiq');
+            if (outLiq) outLiq.textContent = `$${fmtPrice(data.liqPrice)}`;
+
+            const outLiqDist = getMiniEl('miniFutOutLiqDist');
+            if (outLiqDist) outLiqDist.textContent = `强平距离 ${data.liqDistPct >= 0 ? '+' : ''}${data.liqDistPct.toFixed(2)}%`;
+
+            const outLoss = getMiniEl('miniFutOutLoss');
+            if (outLoss) outLoss.textContent = `-${fmtUSDT(data.slTotalLoss)} U`;
+
+            const outTp1 = getMiniEl('miniFutOutTp1');
+            if (outTp1) outTp1.textContent = `$${fmtPrice(data.tp1)}`;
+        }
+
+        // 将超紧凑合约小窗弹出为脱离浏览器的 OS 桌面置顶悬浮窗（Document Picture-in-Picture API）
+        async function popoutFuturesToDesktopPip() {
+            const widget = getMiniEl('futuresCompactFloatWidget');
+            if (!widget) return;
+
+            // 如果已经在独立置顶小窗中，点击则收回页内
+            if (state.pipWindow && !state.pipWindow.closed) {
+                state.pipWindow.close();
+                return;
+            }
+
+            if (!('documentPictureInPicture' in window)) {
+                showToast('当前环境或浏览器暂不支持脱离浏览器 PiP 窗口，已为您切换为页内最精简右上角悬浮模式（可点“隐背景”并拖拽位置）', 'warn');
+                if (!state.hideMainWorkbenchInMini) toggleHideMainWorkbenchInMini();
+                return;
+            }
+
+            try {
+                const pipWin = await window.documentPictureInPicture.requestWindow({
+                    width: 335,
+                    height: 455
+                });
+                state.pipWindow = pipWin;
+
+                // 拷贝主窗口样式表与 Tailwind 配置到置顶小窗
+                [...document.styleSheets].forEach((styleSheet) => {
+                    try {
+                        const cssRules = [...styleSheet.cssRules].map((rule) => rule.cssText).join('');
+                        const style = document.createElement('style');
+                        style.textContent = cssRules;
+                        pipWin.document.head.appendChild(style);
+                    } catch (e) {
+                        const link = document.createElement('link');
+                        link.rel = 'stylesheet';
+                        link.type = styleSheet.type;
+                        link.media = styleSheet.media;
+                        link.href = styleSheet.href;
+                        pipWin.document.head.appendChild(link);
+                    }
+                });
+
+                pipWin.document.body.style.background = '#0B0F17';
+                pipWin.document.body.style.margin = '0';
+                pipWin.document.body.style.padding = '6px';
+                pipWin.document.body.style.overflowX = 'hidden';
+
+                // 绑定小窗内 onclick / oninput 所需全局函数到 pipWin
+                const fnList = [
+                    'selectCoin', 'setFutDirection', 'syncFutLeverage', 'syncTickerToAll',
+                    'setFutQuickSl', 'onMiniFutInput', 'toggleFuturesMiniPopup',
+                    'popoutFuturesToDesktopPip', 'toggleHideMainWorkbenchInMini'
+                ];
+                fnList.forEach(fnName => {
+                    pipWin[fnName] = (...args) => window[fnName](...args);
+                });
+
+                widget.className = 'w-full bg-[#0B0F17] border border-indigo-500/60 rounded-2xl text-slate-100 select-none overflow-hidden';
+                pipWin.document.body.appendChild(widget);
+
+                const popBtn = getMiniEl('btnPopoutPipWindow');
+                if (popBtn) popBtn.textContent = '↩ 收回页内';
+
+                pipWin.addEventListener('pagehide', () => {
+                    const host = document.getElementById('futuresCompactFloatHost');
+                    if (host && widget) {
+                        host.appendChild(widget);
+                        if (state.isFuturesMiniPopup) {
+                            widget.className = 'fixed z-50 right-4 bottom-4 sm:right-6 sm:top-20 sm:bottom-auto w-[315px] bg-[#0B0F17]/95 backdrop-blur-xl border-2 border-indigo-500/70 rounded-2xl shadow-2xl shadow-black/80 text-slate-100 select-none overflow-hidden';
+                        } else {
+                            widget.className = 'hidden fixed z-50 right-4 bottom-4 sm:right-6 sm:top-20 sm:bottom-auto w-[315px] bg-[#0B0F17]/95 backdrop-blur-xl border-2 border-indigo-500/70 rounded-2xl shadow-2xl shadow-black/80 text-slate-100 select-none overflow-hidden';
+                        }
+                    }
+                    const btn = document.getElementById('btnPopoutPipWindow');
+                    if (btn) btn.textContent = '🗗 脱离浏览器置顶';
+                    state.pipWindow = null;
+                });
+
+                calculateFutures();
+            } catch (err) {
+                // 如果处于受限 iframe 不允许弹出系统 PiP，自动开启精简隐背景悬浮态
+                if (!state.hideMainWorkbenchInMini) toggleHideMainWorkbenchInMini();
+                showToast('当前处于内嵌预览框，已自动为您收起背景工作台，仅保留右上角 315px 迷你悬浮窗（可随意拖拽）！', 'warn');
+            }
+        }
+
+        // 支持鼠标拖拽移动页内合约迷你悬浮窗
+        function initCompactWidgetDrag() {
+            const widget = document.getElementById('futuresCompactFloatWidget');
+            const handle = document.getElementById('futuresCompactDragHandle');
+            if (!widget || !handle) return;
+
+            let isDragging = false;
+            let startX = 0, startY = 0, origLeft = 0, origTop = 0;
+
+            handle.addEventListener('mousedown', (e) => {
+                if (e.target.closest('button') || (state.pipWindow && !state.pipWindow.closed)) return;
+                isDragging = true;
+                const rect = widget.getBoundingClientRect();
+                startX = e.clientX;
+                startY = e.clientY;
+                origLeft = rect.left;
+                origTop = rect.top;
+                widget.style.left = `${origLeft}px`;
+                widget.style.top = `${origTop}px`;
+                widget.style.right = 'auto';
+                widget.style.bottom = 'auto';
+                e.preventDefault();
+            });
+
+            window.addEventListener('mousemove', (e) => {
+                if (!isDragging) return;
+                const dx = e.clientX - startX;
+                const dy = e.clientY - startY;
+                const nextLeft = Math.min(Math.max(8, origLeft + dx), window.innerWidth - 325);
+                const nextTop = Math.min(Math.max(8, origTop + dy), window.innerHeight - 120);
+                widget.style.left = `${nextLeft}px`;
+                widget.style.top = `${nextTop}px`;
+            });
+
+            window.addEventListener('mouseup', () => {
+                isDragging = false;
+            });
         }
 
         // =========================================================================
@@ -1564,9 +1942,11 @@
                 entry: isFinite(entry) && entry > 0 ? entry : MARKET_COINS[sym]?.defaultCost || 100,
                 qty: isFinite(qty) && qty >= 0 ? qty : 0,
                 invest: isFinite(invest) && invest >= 0 ? invest : 2000,
+                sizeAnchor: state.spotSizeAnchor || 'invest',
                 riskPct: isFinite(riskPct) && riskPct > 0 ? riskPct : 2,
                 slMode: state.spotSlMode || 'A',
                 slPct: state.spotSlPct || 5,
+                targetSlPct: state.spotTargetSlPct || 5,
                 techSlPrice: isFinite(techSlPrice) && techSlPrice > 0 ? techSlPrice : 0,
                 slPrice: isFinite(slPrice) && slPrice > 0 ? slPrice : 0,
                 isBreakeven: !!state.spotIsBreakeven,
@@ -1585,30 +1965,47 @@
             state.spotSlCleared = false;
 
             if (saved && isFinite(saved.entry) && saved.entry > 0) {
-                document.getElementById('spotEntry').value = saved.entry;
-                document.getElementById('spotInvest').value = isFinite(saved.invest) ? saved.invest : Number((saved.qty * saved.entry).toFixed(2));
-                document.getElementById('spotQty').value = isFinite(saved.qty) && saved.qty > 0 ? saved.qty : Number((saved.invest / saved.entry).toFixed(6));
+                state.spotSizeAnchor = saved.sizeAnchor === 'qty' ? 'qty' : 'invest';
+                const entryVal = saved.entry;
+                let investVal = isFinite(saved.invest) && saved.invest > 0 ? saved.invest : 2000;
+                let qtyVal = isFinite(saved.qty) && saved.qty > 0 ? saved.qty : Number((investVal / entryVal).toFixed(6));
+
+                // 确保投入本金与 (成本均价 × 持仓数量) 严格自洽
+                if (state.spotSizeAnchor === 'qty' && qtyVal > 0) {
+                    investVal = Number((qtyVal * entryVal).toFixed(2));
+                } else {
+                    qtyVal = Number((investVal / entryVal).toFixed(6));
+                }
+
+                document.getElementById('spotEntry').value = entryVal;
+                document.getElementById('spotInvest').value = investVal;
+                document.getElementById('spotQty').value = qtyVal;
                 if (isFinite(saved.riskPct) && saved.riskPct > 0) {
                     document.getElementById('spotRiskPct').value = saved.riskPct;
                 }
                 state.spotSlMode = saved.slMode === 'B' ? 'B' : 'A';
                 state.spotSlPct = isFinite(saved.slPct) && saved.slPct > 0 ? saved.slPct : 5;
+                state.spotTargetSlPct = isFinite(saved.targetSlPct) && saved.targetSlPct > 0 ? saved.targetSlPct : 5;
                 state.spotIsBreakeven = !!saved.isBreakeven;
                 state.spotPreBreakevenDist = saved.preBreakevenDist || 0;
                 document.getElementById('spotSlPct').value = state.spotSlPct;
                 document.getElementById('spotSlSlider').value = Math.min(state.spotSlPct, 25);
-                const defaultTech = fmtRaw(saved.entry * 0.95);
+                const defaultTech = fmtRaw(entryVal * 0.95);
                 document.getElementById('spotTechSlPrice').value = isFinite(saved.techSlPrice) && saved.techSlPrice > 0 ? saved.techSlPrice : defaultTech;
-                document.getElementById('spotPlanEntry').value = isFinite(saved.planEntry) && saved.planEntry > 0 ? saved.planEntry : saved.entry;
-                document.getElementById('spotPlanInvest').value = isFinite(saved.planInvest) && saved.planInvest >= 0 ? saved.planInvest : saved.invest;
+                document.getElementById('spotPlanEntry').value = isFinite(saved.planEntry) && saved.planEntry > 0 ? saved.planEntry : entryVal;
+                document.getElementById('spotPlanInvest').value = isFinite(saved.planInvest) && saved.planInvest > 0 ? saved.planInvest : investVal;
                 state.spotPreTradeMode = !!saved.preTradeMode;
                 document.getElementById('spotPreTradeToggle').checked = state.spotPreTradeMode;
             } else {
                 const defEntry = coin.defaultCost;
                 const defInvest = 2000;
                 const defQty = Number((defInvest / defEntry).toFixed(6));
+                state.spotSizeAnchor = 'invest';
+                state.spotTargetSlPct = 5;
                 state.spotIsBreakeven = false;
                 state.spotPreBreakevenDist = 0;
+                state.spotPreTradeMode = false;
+                document.getElementById('spotPreTradeToggle').checked = false;
                 document.getElementById('spotEntry').value = defEntry;
                 document.getElementById('spotInvest').value = defInvest;
                 document.getElementById('spotQty').value = defQty;
@@ -1650,6 +2047,17 @@
                     state.selectedCoin = data.selectedCoin;
                 }
                 if (data.coinSpotSettings && typeof data.coinSpotSettings === 'object') {
+                    // 清理旧版本切换币种时把 BTC 数量 (0.028169 / 0.29074) 误乘到其他币种导致本金变成 160.33 等异常缓存
+                    Object.keys(data.coinSpotSettings).forEach(sym => {
+                        const s = data.coinSpotSettings[sym];
+                        if (!s || typeof s !== 'object') return;
+                        if (sym !== 'BTC' && (Math.abs((s.qty || 0) - 0.29074) < 0.001 || Math.abs((s.qty || 0) - 0.028169) < 0.0005 || Math.abs((s.invest || 0) - 160.33) < 1)) {
+                            const e = isFinite(s.entry) && s.entry > 0 ? s.entry : (MARKET_COINS[sym]?.defaultCost || 100);
+                            s.invest = 2000;
+                            s.qty = Number((2000 / e).toFixed(6));
+                            s.sizeAnchor = 'invest';
+                        }
+                    });
                     state.coinSpotSettings = data.coinSpotSettings;
                 }
                 if (Array.isArray(data.portfolio)) {
@@ -2156,13 +2564,22 @@
         function onSpotEntryOrMarketChange() {
             const entry = parseFloat(document.getElementById('spotEntry').value) || 0;
             const market = parseFloat(document.getElementById('spotMarket').value) || 0;
+            const invest = parseFloat(document.getElementById('spotInvest').value) || 0;
             const qty = parseFloat(document.getElementById('spotQty').value) || 0;
-            if (entry > 0 && qty > 0) {
-                document.getElementById('spotInvest').value = Number((qty * entry).toFixed(2));
+
+            if (entry > 0) {
+                if (state.spotSizeAnchor === 'qty' && qty > 0) {
+                    // 用户最后手动输入的是“持仓数量”（如验算例：持仓 1 个 BNB），则修改成本均价时保持持仓数量不变，重算投入本金
+                    document.getElementById('spotInvest').value = Number((qty * entry).toFixed(2));
+                } else if (invest > 0) {
+                    // 默认或用户最后输入的是“投入本金 (USDT)”，则修改成本均价或点击模拟浮盈时保持投入本金不变，重算持仓数量
+                    document.getElementById('spotQty').value = Number((invest / entry).toFixed(6));
+                }
             }
             if (state.spotPreTradeMode && entry > 0) {
                 document.getElementById('spotPlanEntry').value = entry;
                 document.getElementById('spotPlanInvest').value = document.getElementById('spotInvest').value;
+                document.getElementById('spotPlanQtyHint').textContent = `${fmtQty(parseFloat(document.getElementById('spotQty').value) || 0)} ${state.selectedCoin}`;
             }
             if (market <= entry) {
                 state.spotIsBreakeven = false;
@@ -2175,7 +2592,17 @@
             calculateSpot();
         }
 
+        function onSpotMarketChange() {
+            const entry = parseFloat(document.getElementById('spotEntry').value) || 0;
+            const market = parseFloat(document.getElementById('spotMarket').value) || 0;
+            if (market <= entry) {
+                state.spotIsBreakeven = false;
+            }
+            calculateSpot();
+        }
+
         function onSpotInvestInput() {
+            state.spotSizeAnchor = 'invest';
             const invest = Math.max(parseFloat(document.getElementById('spotInvest').value) || 0, 0);
             const entry = parseFloat(document.getElementById('spotEntry').value) || 0;
             if (entry > 0) {
@@ -2190,6 +2617,7 @@
         }
 
         function onSpotQtyInput() {
+            state.spotSizeAnchor = 'qty';
             const qty = Math.max(parseFloat(document.getElementById('spotQty').value) || 0, 0);
             const entry = parseFloat(document.getElementById('spotEntry').value) || 0;
             if (entry > 0) {
@@ -2206,6 +2634,7 @@
         function syncSpotSlPct(val) {
             let pct = Math.min(Math.max(parseFloat(val) || 1, 0.2), 80);
             state.spotSlPct = pct;
+            state.spotTargetSlPct = pct;
             state.spotSlMode = 'A';
             state.spotSlCleared = false;
             state.spotIsBreakeven = false;
@@ -2213,12 +2642,20 @@
             document.getElementById('spotSlSlider').value = Math.min(pct, 25);
 
             const account = Math.max(parseFloat(document.getElementById('spotAccount').value) || 0, 0);
+            const riskPct = Math.max(parseFloat(document.getElementById('spotRiskPct').value) || 2, 0.1);
             const entry = Math.max(parseFloat(document.getElementById('spotEntry').value) || 0, 0);
-            const qty = Math.max(parseFloat(document.getElementById('spotQty').value) || 0, 0);
-            if (account > 0 && entry > 0 && qty > 0) {
-                const impliedLoss = entry * (pct / 100) * qty;
-                const impliedRiskPct = Number(((impliedLoss / account) * 100).toFixed(2));
-                document.getElementById('spotRiskPct').value = Math.max(impliedRiskPct, 0.05);
+            if (account > 0 && entry > 0) {
+                // 模式 A 下拖动止损百分比滑杆：保持账户总本金与单笔风险%不变，按“以损定仓”联动更新投入本金与持仓数量，使模式 A 倒推止损距离恰好等于滑杆%
+                const maxRiskDollar = account * (riskPct / 100);
+                const newInvest = Math.min(maxRiskDollar / (pct / 100), account);
+                const newQty = Number((newInvest / entry).toFixed(6));
+                state.spotSizeAnchor = 'invest';
+                document.getElementById('spotInvest').value = Number(newInvest.toFixed(2));
+                document.getElementById('spotQty').value = newQty;
+                if (state.spotPreTradeMode) {
+                    document.getElementById('spotPlanInvest').value = Number(newInvest.toFixed(2));
+                    document.getElementById('spotPlanQtyHint').textContent = `${fmtQty(newQty)} ${state.selectedCoin}`;
+                }
             }
             updateSpotSlPriceFromPct();
             calculateSpot();
@@ -2267,17 +2704,34 @@
             onSpotEntryOrMarketChange();
         }
 
+        // 计算以损定仓建议仓位（避免模式 A 下把由当前持仓反推的 slA 再代回公式形成循环自指）
+        function getSpotRecommendedSize(account, riskPct, entry) {
+            const maxRiskDollar = account * (riskPct / 100);
+            const techSl = parseFloat(document.getElementById('spotTechSlPrice').value) || 0;
+            let baseRiskDist = 0;
+            if (state.spotSlMode === 'B' && techSl > 0 && techSl < entry) {
+                baseRiskDist = Math.max(entry - techSl, entry * 0.002);
+            } else if (techSl > 0 && techSl < entry) {
+                const targetPct = (state.spotTargetSlPct && state.spotTargetSlPct > 0 && state.spotTargetSlPct < 80) ? state.spotTargetSlPct : 5;
+                baseRiskDist = Math.max(entry * (targetPct / 100), entry * 0.002);
+            } else {
+                baseRiskDist = Math.max(entry * 0.05, entry * 0.002);
+            }
+            const recQty = maxRiskDollar / baseRiskDist;
+            const recInvest = Math.min(recQty * entry, account);
+            return {
+                recInvest: Number(recInvest.toFixed(2)),
+                recQty: recInvest / entry
+            };
+        }
+
         function applyRecommendedSpotSize() {
             const account = parseFloat(document.getElementById('spotAccount').value) || 10000;
             const riskPct = parseFloat(document.getElementById('spotRiskPct').value) || 2;
             const entry = parseFloat(document.getElementById('spotEntry').value) || 0;
-            const sl = parseFloat(document.getElementById('spotSlPrice').value) || 0;
-            const riskDollar = account * (riskPct / 100);
-            const slDist = Math.abs(entry - sl);
-            if (entry > 0 && slDist > 0) {
-                const recQty = riskDollar / slDist;
-                const recInvest = Math.min(recQty * entry, account);
-                document.getElementById('spotInvest').value = Number(recInvest.toFixed(2));
+            if (entry > 0) {
+                const { recInvest } = getSpotRecommendedSize(account, riskPct, entry);
+                document.getElementById('spotInvest').value = recInvest;
                 onSpotInvestInput();
                 showToast(`已采纳以损定仓建议：投入 ${fmtUSDT(recInvest)} USDT`);
             }
@@ -2315,12 +2769,19 @@
             document.getElementById('spotModeADistPct').textContent = `-${distAPct.toFixed(2)}%`;
             document.getElementById('spotModeALoss').textContent = `-${fmtUSDT(lossA)} U (${account > 0 ? (lossA / account * 100).toFixed(2) : '0.00'}%)`;
             const statusAEl = document.getElementById('spotModeABudgetStatus');
+            const summaryAEl = document.getElementById('spotModeAPlainSummary');
             if (!overBudgetA) {
-                statusAEl.textContent = `✓ 未超预算 (≤ $${fmtUSDT(maxRiskDollar)})`;
+                statusAEl.textContent = `✓ 亏得起 (≤ $${fmtUSDT(maxRiskDollar)})`;
                 statusAEl.className = 'text-[11px] text-emerald-400 font-bold';
+                if (summaryAEl) {
+                    summaryAEl.innerHTML = `👉 <strong>白话翻译</strong>：你规定这单最多只亏 <strong>$${fmtUSDT(maxRiskDollar)}</strong>，所以币价一旦跌到 <strong>$${fmtPrice(slA)}</strong> 就必须卖出止损！`;
+                }
             } else {
-                statusAEl.textContent = `⚠️ 仓位过轻/超预算`;
+                statusAEl.textContent = `⚠️ 仓位太轻/无需止损`;
                 statusAEl.className = 'text-[11px] text-rose-400 font-bold';
+                if (summaryAEl) {
+                    summaryAEl.innerHTML = `👉 <strong>白话翻译</strong>：你当前买得很少（本金 $${fmtUSDT(invest)} 小于可亏预算 $${fmtUSDT(maxRiskDollar)}），哪怕跌归零也不会超出预算。`;
+                }
             }
 
             // 2. 模式 B 计算
@@ -2337,18 +2798,31 @@
                 ? `0.00 U (0.00% · 已保本)`
                 : `-${fmtUSDT(lossB)} U (${lossBPctOfAcct.toFixed(2)}%)`;
             const statusBEl = document.getElementById('spotModeBBudgetStatus');
+            const summaryBEl = document.getElementById('spotModeBPlainSummary');
             if (state.spotIsBreakeven && Math.abs(slB - entry) < 1e-4) {
                 statusBEl.textContent = '🛡️ 已保本（打到止损亏 0.00 U）';
                 statusBEl.className = 'text-[11px] text-emerald-400 font-extrabold';
+                if (summaryBEl) {
+                    summaryBEl.innerHTML = `👉 <strong>白话翻译</strong>：止损已经上移到你的买入成本价 <strong>$${fmtPrice(entry)}</strong>，就算行情跌回来打到止损，你也<strong>亏 0.00 U</strong>！`;
+                }
             } else if (slB <= 0 || slB >= entry) {
                 statusBEl.textContent = '⚠️ 请填低于成本的止损价';
                 statusBEl.className = 'text-[11px] text-amber-400 font-bold';
+                if (summaryBEl) {
+                    summaryBEl.innerHTML = `👉 <strong>白话翻译</strong>：请在上方蓝框填入一个低于买入成本价 (<strong>$${fmtPrice(entry)}</strong>) 的支撑价格。`;
+                }
             } else if (!overBudgetB) {
-                statusBEl.textContent = `✓ 未超预算 (≤ $${fmtUSDT(maxRiskDollar)})`;
+                statusBEl.textContent = `✓ 亏得起 (≤ $${fmtUSDT(maxRiskDollar)})`;
                 statusBEl.className = 'text-[11px] text-emerald-400 font-bold';
+                if (summaryBEl) {
+                    summaryBEl.innerHTML = `👉 <strong>白话翻译</strong>：如果跌破你填的 <strong>$${fmtPrice(slB)}</strong> 才卖，你会亏 <strong>$${fmtUSDT(lossB)}</strong>，在你的 $${fmtUSDT(maxRiskDollar)} 承受范围内，<strong>安全可执行</strong>！`;
+                }
             } else {
-                statusBEl.textContent = `🚨 超预算 +$${fmtUSDT(lossB - maxRiskDollar)}`;
+                statusBEl.textContent = `🚨 亏超了 +$${fmtUSDT(lossB - maxRiskDollar)}`;
                 statusBEl.className = 'text-[11px] text-rose-400 font-bold';
+                if (summaryBEl) {
+                    summaryBEl.innerHTML = `👉 <strong>白话翻译</strong>：如果跌到 <strong>$${fmtPrice(slB)}</strong> 才卖，你会亏 <strong>$${fmtUSDT(lossB)}</strong>，比你规定的 $${fmtUSDT(maxRiskDollar)} 多亏了 $${fmtUSDT(lossB - maxRiskDollar)}！建议少买一点。`;
+                }
             }
 
             // 3. 模式选中态与执行止损价
@@ -2360,23 +2834,23 @@
 
             if (state.spotSlMode === 'B') {
                 cardB.className = 'cursor-pointer rounded-xl p-3 border-2 border-sky-400 bg-sky-500/[0.08] transition-all space-y-2 shadow-lg shadow-sky-500/10';
-                checkB.className = 'text-[10px] font-mono px-1.5 py-0.5 rounded bg-sky-400 text-slate-950 font-extrabold';
-                checkB.textContent = state.spotIsBreakeven ? '已保本' : '执行中';
+                checkB.className = 'text-[10px] font-mono px-1.5 py-0.5 rounded bg-sky-400 text-slate-950 font-extrabold shrink-0';
+                checkB.textContent = state.spotIsBreakeven ? '🛡️ 已保本' : '✓ 正在用';
                 cardA.className = 'cursor-pointer rounded-xl p-3 border border-terminal-border bg-terminal-card/70 hover:border-slate-600 transition-all space-y-2';
-                checkA.className = 'text-[10px] font-mono px-1.5 py-0.5 rounded bg-slate-800 text-slate-400';
-                checkA.textContent = '点击选定';
-                activeBadge.textContent = state.spotIsBreakeven ? '当前执行：已保本止损 (成本价)' : '当前执行：模式 B (技术位)';
+                checkA.className = 'text-[10px] font-mono px-1.5 py-0.5 rounded bg-slate-800 text-slate-400 shrink-0';
+                checkA.textContent = '点击选用';
+                activeBadge.textContent = state.spotIsBreakeven ? '当前执行：已保本止损 (成本价)' : '当前执行：方案 B (按支撑价算钱)';
                 activeBadge.className = state.spotIsBreakeven
                     ? 'text-[11px] font-mono px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 font-bold'
                     : 'text-[11px] font-mono px-2 py-0.5 rounded bg-sky-500/20 text-sky-300 border border-sky-500/40 font-bold';
             } else {
                 cardA.className = 'cursor-pointer rounded-xl p-3 border-2 border-amber-500 bg-amber-500/[0.07] transition-all space-y-2 shadow-lg shadow-amber-500/10';
-                checkA.className = 'text-[10px] font-mono px-1.5 py-0.5 rounded bg-amber-500 text-slate-950 font-extrabold';
-                checkA.textContent = '执行中';
+                checkA.className = 'text-[10px] font-mono px-1.5 py-0.5 rounded bg-amber-500 text-slate-950 font-extrabold shrink-0';
+                checkA.textContent = '✓ 正在用';
                 cardB.className = 'cursor-pointer rounded-xl p-3 border border-terminal-border bg-terminal-card/70 hover:border-slate-600 transition-all space-y-2';
-                checkB.className = 'text-[10px] font-mono px-1.5 py-0.5 rounded bg-slate-800 text-slate-400';
-                checkB.textContent = '点击选定';
-                activeBadge.textContent = '当前执行：模式 A (风险倒推)';
+                checkB.className = 'text-[10px] font-mono px-1.5 py-0.5 rounded bg-slate-800 text-slate-400 shrink-0';
+                checkB.textContent = '点击选用';
+                activeBadge.textContent = '当前执行：方案 A (按最多亏多少算价)';
                 activeBadge.className = 'text-[11px] font-mono px-2 py-0.5 rounded bg-amber-500/20 text-amber-400 border border-amber-500/40 font-bold';
             }
 
@@ -2401,12 +2875,10 @@
                 warnEl.classList.add('hidden');
             }
 
-            // 止盈与以损定仓距离：若已点击“把止损上移到成本价”，按新的保本止损价 (sl = entry) 与当前浮盈空间重新计算 TP1/TP2/TP3
-            const baseRiskDist = Math.max(entry - (sl > 0 ? sl : entry * 0.95), entry * 0.002);
-            const recQty = maxRiskDollar / baseRiskDist;
-            const recInvest = Math.min(recQty * entry, account);
+            // 以损定仓建议仓位计算（与“采纳推荐仓位”按钮保持一致）
+            const { recInvest, recQty } = getSpotRecommendedSize(account, riskPct, entry);
             document.getElementById('spotRecInvest').textContent = fmtUSDT(recInvest);
-            document.getElementById('spotRecQty').textContent = fmtQty(recInvest / entry);
+            document.getElementById('spotRecQty').textContent = fmtQty(recQty);
 
             const currVal = qty * market;
             const feeRate = includeFee ? 0.001 : 0;
@@ -2827,6 +3299,18 @@
                 `• 预估强平价 Liq：$${fmtPrice(liqPrice)} (${isSlSafe ? '安全，止损早于强平' : '警告：需降杠杆'})`,
                 `• 阶梯止盈：TP1 $${fmtPrice(tp1)} (减40%并移保本 $${fmtPrice(bePrice)}) → TP2 $${fmtPrice(tp2)} → TP3 $${fmtPrice(tp3)}`
             ].join('\n');
+
+            // 同步更新袖珍合约悬浮小窗
+            syncMiniFuturesWidget({
+                qty,
+                initialMargin,
+                liqPrice,
+                liqDistPct,
+                slTotalLoss,
+                tp1,
+                effLev,
+                isSlSafe
+            });
         }
 
         // =========================================================================
@@ -3382,6 +3866,20 @@
             return Number((account * (singleRiskPct / 100)).toFixed(2));
         }
 
+        function clearPreCheckAlert(mod) {
+            const map = {
+                spot: 'spotPreCheckAlert',
+                futures: 'futPreCheckAlert',
+                dca: 'dcaPreCheckAlert',
+                options: 'optPreCheckAlert'
+            };
+            const el = document.getElementById(map[mod]);
+            if (el) {
+                el.textContent = '';
+                el.classList.add('hidden');
+            }
+        }
+
         function validatePreTradeThreeLines(reasonInputId, slPriceVal, errBannerId) {
             const reasonEl = document.getElementById(reasonInputId);
             const errEl = document.getElementById(errBannerId);
@@ -3424,11 +3922,11 @@
 
             let reason = '';
             if (!forceNoSl) {
-                const checkedReason = validatePreTradeThreeLines('spotPreReason', sl, 'spotPreCheckError');
+                const checkedReason = validatePreTradeThreeLines('spotTradeReason', sl, 'spotPreCheckAlert');
                 if (checkedReason === null) return;
                 reason = checkedReason;
             } else {
-                const reasonEl = document.getElementById('spotPreReason');
+                const reasonEl = document.getElementById('spotTradeReason');
                 reason = (reasonEl && reasonEl.value.trim()) ? reasonEl.value.trim() : '裸奔计划（未设止损）';
             }
 
@@ -3476,7 +3974,7 @@
             const rawSl = (document.getElementById('futSlPrice').value || '').trim();
             const sl = rawSl === '' ? 0 : (parseFloat(rawSl) || 0);
 
-            const checkedReason = validatePreTradeThreeLines('futPreReason', sl, 'futPreCheckError');
+            const checkedReason = validatePreTradeThreeLines('futTradeReason', sl, 'futPreCheckAlert');
             if (checkedReason === null) return;
 
             const margin = parseFloat(document.getElementById('futOutMargin').textContent.replace(/,/g, '')) || 0;
@@ -3517,7 +4015,7 @@
             const rawHardSl = (document.getElementById('dcaHardSlPrice').value || '').trim();
             const hardSl = rawHardSl === '' ? 0 : (parseFloat(rawHardSl) || 0);
 
-            const checkedReason = validatePreTradeThreeLines('dcaPreReason', hardSl, 'dcaPreCheckError');
+            const checkedReason = validatePreTradeThreeLines('dcaTradeReason', hardSl, 'dcaPreCheckAlert');
             if (checkedReason === null) return;
 
             const newAvg = parseFloat(document.getElementById('dcaOutNewAvg').textContent.replace(/,/g, '')) || 0;
@@ -3558,10 +4056,10 @@
             const K = parseFloat(document.getElementById('optStrikePrice').value) || 72000;
             const rawPrem = parseFloat(document.getElementById('optPremium').value) || 0;
             const contracts = parseFloat(document.getElementById('optContracts').value) || 0.2;
-            const rawSl = (document.getElementById('optPreSlPrice').value || '').trim();
+            const rawSl = (document.getElementById('optSlPrice').value || '').trim();
             const sl = rawSl === '' ? 0 : (parseFloat(rawSl) || 0);
 
-            const checkedReason = validatePreTradeThreeLines('optPreReason', sl, 'optPreCheckError');
+            const checkedReason = validatePreTradeThreeLines('optTradeReason', sl, 'optPreCheckAlert');
             if (checkedReason === null) return;
 
             const premUsdt = state.optQuoteUnit === 'usdt' ? rawPrem : rawPrem * S;
@@ -4013,6 +4511,7 @@
             calculateDca();
             calculateOptions();
             renderPortfolioLedger();
+            initCompactWidgetDrag();
             // 提示词 6：每次打开页面自动拉取一次实时行情（Gate.io 优先，失败回退 CoinGecko）
             refreshMarketPrices(true);
         };
